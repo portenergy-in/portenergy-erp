@@ -4,6 +4,11 @@
 (function () {
   'use strict';
   var RELEASES = [
+    { id: '2026-12-28b', date: '28 Dec 2026', title: 'PO terms by material, easier lists', items: [
+      { i: '📝', t: 'PO terms match the material', d: 'Add the items and the packing, transport, inspection, certificate, payment and warranty terms are written for that material. What you edit is not changed.' },
+      { i: '🗂️', t: 'Vendor Quotations are easy to read', d: 'Each quotation shows the item, the vendor and the amount in one row. Sort by date, vendor or amount.' },
+      { i: '✅', t: 'Internal Approvals are easy to read', d: 'What is waiting for approval comes first. Subject, who asked, amount and status are in one row.' }
+    ] },
     { id: '2026-12-28', date: '28 Dec 2026', title: 'Quotation Comparison: easy to read', items: [
       { i: '🏆', t: 'See the lowest vendor at once', d: 'The top line shows who is lowest and by how much. Each vendor has one card with amount, payment and delivery.' },
       { i: '📄', t: 'Upload all quotations together', d: 'Choose 2 to 4 PDFs or photos in one go. The app reads them and fills the comparison.' },
@@ -81,6 +86,7 @@
     setTimeout(function () { if (!document.getElementById('pePushBar') && !document.getElementById('peDob')) show(); else setTimeout(check, 4000); }, 3500);
   }
   var HOW = {
+    '2026-12-28b': { go: { v: 'list', k: 'vq' }, goLabel: 'Open Vendor Quotations', steps: ['For PO terms: open Purchase / Work Orders and tap New.', 'Choose the vendor and add the items.', 'Scroll to Terms & Conditions. They are written for your material. Change the material type if it is not correct.', 'Read the terms, edit what you need, then Save & submit.'] },
     '2026-12-28': { go: { v: 'list', k: 'quotes' }, goLabel: 'Open Quotation Comparison', steps: ['Open Quotation Comparison and tap New.', 'Tap Upload quotations and choose all the vendor PDFs together.', 'Check the vendor names. For yellow items, choose the same item or a new line.', 'Tap Fill the comparison. Check the rates once with the quotations.', 'After negotiation tap Enter negotiated rates and type the new rates.', 'Save, then create the PO from L1.'] },
     '2026-11-18c': { go: { v: 'list', k: 'quotes' }, goLabel: 'Open Quotation Comparison', steps: ['Open Quotation Comparison and tap New. Pick the vendors in the columns.', 'Tap Pull items from Indent to load items from an approved PR, or add the lines by hand.', 'Tap Extract from PDF for each vendor and attach that vendor quotation. Check the rates it filled.', 'Or copy a rate column from Excel, click the first rate cell for that vendor and press Ctrl+V.', 'Type each vendor freight / P&F. The summary shows the final cost and marks L1.', 'Save, then create the PO from L1.'] },
     '2026-11-18b': { go: { v: 'list', k: 'vq' }, goLabel: 'Open Vendor Quotations', steps: ['Open Procurement > Vendor Quotations and tap New.', 'Pick the vendor, type the vendor quotation number and the offer ref, for example 5403-C.', 'Add the items with Section, quantity and rate. Or attach the PDF in PEPL AI and say: enter this quotation.', 'Press Save. A newer offer from the same vendor and subject becomes the latest.', 'In Quotation Comparison pick the vendors, type the offer ref if needed, then tap Fill rates from quotations.', 'Open a quotation to create the PO from it, or add its new items to the Item master.'] },

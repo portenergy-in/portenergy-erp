@@ -916,6 +916,8 @@ function list(v, key, presetStatus) {
     if (!rows.length) { $('tbl').innerHTML = '<div class="empty"><b>' + (all.length ? 'No matching records' : 'No ' + esc(e.title.toLowerCase()) + ' yet') + '</b>' + (e.canCreate && !all.length ? 'Press New (Alt+N) to add the first one.' : 'Try a different search or filter.') + '</div>'; return; }
     if (key === 'photos') return gallery(rows);
     if ($('lhN')) $('lhN').textContent = all.length;
+    if (key === 'vq') return vqList(rows, all);
+    if (key === 'approvals') return iaList(rows);
     if (viewMode(e) === 'cards') return cards(rows);
     var cols = e.list.map(function (k) { return colDef(e, k); }), so = S.sort[key];
     var sums = {}; cols.forEach(function (c) { if (isMoney(c)) sums[c.k] = 0; });
@@ -933,6 +935,49 @@ function list(v, key, presetStatus) {
     $('tbl').querySelectorAll('tr[data-id]').forEach(function (tr) { tr.onclick = function () { openDetail(key, tr.dataset.id); }; });
     $('tbl').querySelectorAll('th[data-sort]').forEach(function (th) { th.onclick = function () { var c = S.sort[key]; S.sort[key] = { k: th.dataset.sort, d: c && c.k === th.dataset.sort ? -c.d : 1 }; draw(); }; });
   }
+  /* vendor quotations: one easy row for each quotation (what, who, how much) */
+  function vqList(rows, all) {
+    var so = store.get('pe_vqsort') || 'new', d10 = function (r) { return String(r.date || '').slice(0, 10); };
+    var byDate = function (a, b) { return d10(b).localeCompare(d10(a)) || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }); };
+    rows = rows.slice().sort(so === 'amt' ? function (a, b) { return num(b.total) - num(a.total) || byDate(a, b); } : so === 'ven' ? function (a, b) { return String(a.vendor || '').localeCompare(String(b.vendor || '')) || byDate(a, b); } : byDate);
+    var grp = {}, gk = function (r) { return qNorm(r.vendor) + '|' + qNorm(r.subject); };
+    all.forEach(function (r) { if (r.status !== 'Rejected') (grp[gk(r)] = grp[gk(r)] || []).push(r); });
+    Object.keys(grp).forEach(function (k) { grp[k].sort(byDate); });
+    var head = null, mon = function (d) { var x = new Date(d + 'T00:00:00'); return isNaN(x) ? 'No date' : x.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); };
+    $('tbl').innerHTML = '<div class="vql"><div class="vql-bar"><label for="vqSort">Sort by</label><select class="in" id="vqSort">' + [['new', 'Newest first'], ['ven', 'Vendor name'], ['amt', 'Highest amount']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === so ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      rows.slice(0, 300).map(function (r) {
+        var h = so === 'new' ? mon(d10(r)) : so === 'ven' ? r.vendor || '-' : '', hh = h && h !== head ? '<h3 class="vql-h">' + esc(h) + '</h3>' : ''; head = h;
+        var g = grp[gk(r)] || [], tg = '';
+        if (r.status && r.status !== 'Active') tg += badge(r.status);
+        if (g.length > 1 && r.status !== 'Rejected' && r.subject) tg += g[0] === r ? '<span class="badge b-ok">Latest offer</span>' : '<span class="badge b-mute">Older offer</span>';
+        if (r.status === 'Active' && r.validTill && String(r.validTill).slice(0, 10) < today()) tg += '<span class="badge b-warn">Expired ' + fdate(r.validTill) + '</span>';
+        return hh + '<div class="vql-r click" role="button" tabindex="0" data-id="' + esc(r.id) + '"><span class="vql-av" style="background:' + nameCol(r.vendor) + '" aria-hidden="true">' + esc(initials(r.vendor || '-')) + '</span>' +
+          '<div class="vql-m"><b class="vql-s">' + esc(r.subject || 'No subject') + '</b><div class="vql-v">' + (so === 'ven' ? '' : esc(r.vendor || '-') + '<i></i>') + fdate(r.date) + (tg ? ' ' + tg : '') + '</div><div class="vql-o">' + esc(r.id) + (r.offerRef ? '<i></i>Offer ' + esc(r.offerRef) : '') + '</div></div>' +
+          '<div class="vql-a"><b>' + (num(r.total) ? window.PE_CMP.rs(num(r.total)) : '-') + '</b><small>incl. GST</small></div></div>';
+      }).join('') + '</div>' + (rows.length > 300 ? '<p class="note" style="padding:8px 16px">Showing 300 of ' + rows.length + '. Use search or dates to narrow.</p>' : '');
+    $('vqSort').onchange = function () { store.set('pe_vqsort', this.value); draw(); };
+    rowClicks();
+  }
+  /* internal approvals: what is waiting comes first, then month by month */
+  function iaList(rows) {
+    var so = store.get('pe_iasort') || 'new', wait = function (r) { return r.status === 'Pending Approval'; };
+    var byDate = function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || String(b.id).localeCompare(String(a.id), undefined, { numeric: true }); };
+    rows = rows.slice().sort(so === 'amt' ? function (a, b) { return num(b.amount) - num(a.amount) || byDate(a, b); } : so === 'who' ? function (a, b) { return String(a.fromName || '').localeCompare(String(b.fromName || '')) || byDate(a, b); } : function (a, b) { return (wait(b) ? 1 : 0) - (wait(a) ? 1 : 0) || byDate(a, b); });
+    var mon = function (d) { var x = new Date(String(d || '').slice(0, 10) + 'T00:00:00'); return isNaN(x) ? 'No date' : x.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); };
+    var pic = { ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', bad: '<path d="M7 7l10 10M17 7L7 17"/>', warn: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', mute: '<path d="M6 12h12"/>' }, head = null;
+    $('tbl').innerHTML = '<div class="vql"><div class="vql-bar"><label for="iaSort">Sort by</label><select class="in" id="iaSort">' + [['new', 'Newest first'], ['who', 'Requested by'], ['amt', 'Highest amount']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === so ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      rows.slice(0, 300).map(function (r) {
+        var h = so === 'new' ? (wait(r) ? 'Waiting for approval' : mon(r.date)) : so === 'who' ? r.fromName || '-' : '', hh = h && h !== head ? '<h3 class="vql-h">' + esc(h) + '</h3>' : ''; head = h;
+        var c = statusCls(r.status).slice(2); if (!pic[c]) c = 'mute';
+        var st = wait(r) && r.route ? r.route.filter(function (x) { return x.st === 'pending'; })[0] : null;
+        return hh + '<div class="vql-r click" role="button" tabindex="0" data-id="' + esc(r.id) + '"><span class="vql-av vql-' + c + '" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + pic[c] + '</svg></span>' +
+          '<div class="vql-m"><b class="vql-s">' + esc(r.subject || 'No subject') + '</b><div class="vql-v"><span>' + esc(r.fromName || '-') + ' <span class="vql-to">to</span> ' + esc(r.toName || '-') + '</span><i></i>' + fdate(r.date) + '</div><div class="vql-o">' + esc(r.id) + (r.category ? '<i></i>' + esc(r.category) : '') + '</div></div>' +
+          '<div class="vql-a">' + (num(r.amount) ? '<b>' + window.PE_CMP.rs(num(r.amount)) + '</b>' : '') + '<span class="vql-st">' + badge(r.status) + (st ? '<small>with ' + esc(st.name) + '</small>' : '') + '</span></div></div>';
+      }).join('') + '</div>' + (rows.length > 300 ? '<p class="note" style="padding:8px 16px">Showing 300 of ' + rows.length + '. Use search or dates to narrow.</p>' : '');
+    $('iaSort').onchange = function () { store.set('pe_iasort', this.value); draw(); };
+    rowClicks();
+  }
+  function rowClicks() { $('tbl').querySelectorAll('.vql-r').forEach(function (c) { c.onclick = function () { openDetail(key, c.dataset.id); }; c.onkeydown = function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); c.click(); } }; }); }
   function cards(rows) {
     var cols = e.list.map(function (k) { return colDef(e, k); });
     $('tbl').innerHTML = pcBar(rows) + '<div class="rcg">' + rows.slice(0, 300).map(function (r, i) { return recCard(e, r, i, cols); }).join('') + '</div>' +
@@ -949,7 +994,7 @@ function list(v, key, presetStatus) {
   }
   var vtSet = function () { var m = viewMode(e); v.querySelectorAll('#vt [data-vm]').forEach(function (b) { b.classList.toggle('on', b.dataset.vm === m); }); $('tbl').classList.toggle('rc-on', m === 'cards'); };
   v.querySelectorAll('#vt [data-vm]').forEach(function (b) { b.onclick = function () { store.set('pe_vm_' + key, b.dataset.vm); vtSet(); draw(); }; });
-  vtSet();
+  vtSet(); if (key === 'vq' || key === 'approvals') { $('vt').style.display = 'none'; $('tbl').classList.add('rc-on'); }
   $('q').oninput = debounce(function () { st.q = $('q').value; draw(); }, 120);
   if ($('from')) { $('from').onchange = function () { st.from = this.value; draw(); }; $('to').onchange = function () { st.to = this.value; draw(); }; }
   if ($('newBtn')) $('newBtn').onclick = function () { openForm(key); };
@@ -1913,6 +1958,7 @@ function calcPreview() {
   var box = $('calcBox'); if (!box || !F) return;
   var r = F.rec, k = F.key, rows = [];
   if (k === 'po') {
+    if (window.PE_TERMS) window.PE_TERMS.sync(F);
     var sub = 0, gst = 0; F.lines.forEach(function (l) { var a = r2(num(l.qty) * num(l.rate) * (1 - num(l.disc) / 100)); sub += a; gst += r2(a * num(l.gst) / 100); });
     var tot = r2(sub + gst + num(r.freight) + num(r.otherCharges));
     rows = [['Subtotal', inr(sub)], ['GST', inr(gst)], ['Freight + other', inr(num(r.freight) + num(r.otherCharges))], ['Grand total', inr(tot)]];
@@ -2048,6 +2094,7 @@ function prepFile(file, f) {
 }
 function saveForm(btn, then) {
   if (!F) return;
+  if (F.key === 'po' && window.PE_TERMS) window.PE_TERMS.sync(F, true);
   var e = F.e, r = F.rec;
   for (var i = 0; i < e.fields.length; i++) {
     var f = e.fields[i];
@@ -2353,7 +2400,7 @@ function printPO(r, x) {
     '<p class="b" style="margin-top:5mm">Dear Sir,</p><p style="margin-top:4mm"><b>Sub</b>: ' + esc(r.subject) + '</p>' + (r.quoteRef ? '<p><b>Ref</b>: ' + esc(r.quoteRef) + '</p>' : '') +
     '<table class="t" style="margin-top:5mm"><thead><tr><th style="width:7%">S.No</th><th>Description</th><th style="width:9%">HSN/SAC</th><th style="width:8%">UoM</th><th style="width:8%">Qty</th><th style="width:12%">Unit Rate in INR</th><th style="width:14%">Total Amount</th></tr></thead><tbody>' + rows + tail + '</tbody></table>' +
     '<table class="t"><tr><td class="b">Rupees: ' + words(r.total) + '.</td></tr></table><p class="b" style="margin-top:6mm">TERMS AND CONDITIONS:</p>' +
-    T.map(function (t, i) { return '<h4>' + (i + 1) + '. <span class="u">' + esc(t[0]) + ':</span></h4><p style="margin-left:6mm' + (t[0] === 'INVOICE ADDRESS' || t[0] === 'DELIVERY ADDRESS' ? ';font-weight:bold' : '') + '">' + nl(t[1]) + '</p>'; }).join('') +
+    T.map(function (t, i) { return '<h4 style="page-break-after:avoid">' + (i + 1) + '. <span class="u">' + esc(t[0]) + ':</span></h4><p style="margin-left:6mm' + (t[0] === 'INVOICE ADDRESS' || t[0] === 'DELIVERY ADDRESS' ? ';font-weight:bold' : '') + '">' + nl(t[1]) + '</p>'; }).join('') +
     '<div style="page-break-inside:avoid"><p class="b" style="margin-top:7mm">Thanking you,</p><p class="b" style="margin-top:4mm">For M/s. ' + esc(co.name.toUpperCase()) + '</p><p class="b" style="margin-top:16mm">Authorized Signatory</p><p class="b" style="margin-top:6mm">For M/s. ' + esc(r.vendor) + '., (All terms and conditions agreed as mutually).</p><p class="b" style="margin-top:14mm">Authorized Signatory with Seal and date.</p></div>';
   if (wo && r.gcPrint !== 'No' && (cfg.gc || []).length) {
     var food = num(r.gcFood) > 0 ? 'PEPL will provide food worth Rs ' + num(r.gcFood).toFixed(0) + ' per person per day' : 'Food is not provided by PEPL; it is in your scope';

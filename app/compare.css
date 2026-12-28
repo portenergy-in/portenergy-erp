@@ -35,3 +35,26 @@ html.pe-dark .qc-t th:first-child,html.pe-dark .qc-t td:first-child{background:#
 .qcr details{margin-top:12px;font-size:13.5px}.qcr summary{cursor:pointer;color:var(--g);font-weight:700}
 @media(max-width:620px){.qcr-d,.qcr-l{grid-template-columns:minmax(0,1fr)}.qc-top .btn{width:100%}.qc-cards{grid-template-columns:minmax(0,1fr)}.qc-t th:first-child,.qc-t td:first-child{max-width:150px}}
 #ln [data-c^="r"][type=number],#ln [data-c^="n"][type=number]{min-width:104px}
+/* PO terms by material (Dec 2026) */
+.pt{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;padding:14px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:14px}
+.pt-r{flex:1 1 220px;max-width:340px}#ptMw{flex:0 1 150px}.pt .note{flex:1 1 100%;margin:0}
+/* Vendor quotations list (Dec 2026) */
+#tbl:has(.vql){background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none}
+.vql-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 2px 4px;font-size:13px;color:var(--muted)}.vql-bar .in{width:auto;min-width:160px;padding:8px 12px}
+.vql-h{font-size:13.5px;color:var(--muted);margin:14px 4px 8px;font-weight:700;letter-spacing:0}
+.vql-r{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:8px;cursor:pointer}
+.vql-r:hover{border-color:var(--sky);background:#F7FAFF}.vql-r:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.vql-av{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.vql-s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;line-height:1.4;color:var(--ink)}
+.vql-v{font-size:13.5px;color:var(--ink);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 0;align-items:center}.vql-v .badge{margin-left:8px}
+.vql-o{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vql-v i,.vql-o i{display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.55;margin:0 9px;vertical-align:middle}
+.vql-a{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.vql-a b{display:block;font-size:18px;color:var(--ink)}.vql-a small{color:var(--muted);font-size:12px}
+html.pe-dark .vql-r{background:#1E2433}html.pe-dark .vql-r:hover{background:#252D40}
+@media(max-width:620px){.vql-r{grid-template-columns:40px minmax(0,1fr);padding:14px;gap:4px 12px;align-items:start}.vql-av{width:40px;height:40px;font-size:13px}.vql-a{grid-column:2;text-align:left;display:flex;gap:8px;align-items:baseline;margin-top:4px}.vql-bar{justify-content:space-between}}
+@media(max-width:620px){.lhead .tools>*{min-width:0;max-width:100%}.lhead .tools .pe-dt .in{min-width:0;width:100%}}
+/* Internal approvals list (Dec 2026) */
+.vql-ok{background:#E3F7EF;color:#0B7D57}.vql-bad{background:#FDE7EC;color:#B3122E}.vql-warn{background:#FEF1DD;color:#8A5200}.vql-mute{background:#EEF1F7;color:#5D6894}
+html.pe-dark .vql-ok{background:#143A30;color:#7FE0B8}html.pe-dark .vql-bad{background:#43202A;color:#FF9AAB}html.pe-dark .vql-warn{background:#3B2D16;color:#F2C27B}html.pe-dark .vql-mute{background:#2A3144;color:#B4BCCE}
+.vql-to{color:var(--muted)}.vql-a .badge{margin-top:4px}.vql-st small{display:block;margin-top:3px}
+@media(max-width:620px){.vql-a .badge{margin-top:0}.vql-a{flex-wrap:wrap;align-items:center}.vql-st{display:flex;gap:8px;align-items:center}}
