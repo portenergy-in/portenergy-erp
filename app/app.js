@@ -1130,8 +1130,8 @@ function renderDetail(e, res) {
     (ak.pending ? '<p class="note" style="margin-top:10px">Pending (' + ak.pending.length + '):</p><div>' + (ak.pending.map(function (n) { return '<span class="pchip">' + esc(n) + '</span>'; }).join('') || '<span class="note">Everyone has acknowledged.</span>') + '</div>' : '') +
     (ak.acks && ak.acks.length ? '<p class="note" style="margin-top:10px">Acknowledged:</p><div>' + ak.acks.map(function (a) { return '<span class="pchip" style="background:#E3F7EF">' + esc(a.name) + ' · ' + esc(a.at) + '</span>'; }).join('') + '</div>' : '') + '</div>'; }
   if (e.key === 'quotes') body += cmpTable(r);
-  var plain = e.fields.filter(function (f) { return !f.sec && f.t !== 'files' && f.t !== 'hidden' && f.k !== 'acks' && r[f.k] !== '' && r[f.k] != null && !(e.key === 'quotes' && /^(tot\d|vendor\d|off\d|fr\d|l1Col)$/.test(f.k)) && !(e.key === 'quotes' && /^vrm\d$/.test(f.k) && !fxStrip(r[f.k])); });
-  var secF = e.fields.filter(function (f) { return f.sec && r[f.k] !== '' && r[f.k] != null && !(e.key === 'quotes' && /^vrm\d$/.test(f.k) && !fxStrip(r[f.k])); });
+  var plain = e.fields.filter(function (f) { return !f.sec && f.t !== 'files' && f.t !== 'hidden' && f.k !== 'acks' && r[f.k] !== '' && r[f.k] != null && !(e.key === 'quotes' && /^((tot|vendor|off|fr|tp|ntp|tm|bag|pay|dly|vrm)\d|l1Col|l1Vendor|l1Total|saving)$/.test(f.k)); });
+  var secF = e.fields.filter(function (f) { return f.sec && r[f.k] !== '' && r[f.k] != null && !(e.key === 'quotes' && /^(tp|ntp|tm|bag|pay|dly|vrm)\d$/.test(f.k)); });   /* these are in the comparative statement */
   body += '<div class="sec"><div class="kv">' + plain.map(function (f) { return '<div class="' + (f.t === 'textarea' ? 'wide' : '') + '"><span>' + esc(f.l) + '</span><b>' + fval(f, e.key === 'quotes' && /^vrm\d$/.test(f.k) ? fxStrip(r[f.k]) : r[f.k]) + '</b></div>'; }).join('') + '</div></div>';
   if (e.lines && (r.lines || []).length && e.key !== 'quotes') {
     var cols = e.lines.cols.filter(function (c) { return c.t !== 'hidden'; });
@@ -1322,7 +1322,7 @@ function f2(n) { return num(n).toLocaleString('en-IN', { minimumFractionDigits: 
 function cmpCalc(r, n, b, lines, qSum) {
   var o = { rates: [], amts: [], chg: [], sub: 0, gst: 0, inc: false }, fxp = fxParse(r, n);
   lines.forEach(function (l) {
-    var neg = b === 'n' && num(l['n' + n]) > 0, rt = neg ? num(l['n' + n]) : num(l['r' + n]);
+    var neg = b === 'n' && num(l['r' + n]) > 0 && num(l['n' + n]) > 0, rt = neg ? num(l['n' + n]) : num(l['r' + n]);
     if (!(rt > 0)) { o.inc = true; o.rates.push(null); o.amts.push(null); o.chg.push(false); return; }
     var a = num(l.qty) * rt; o.sub += a; o.gst += fxp ? 0 : a * num(l.gst) / 100; o.rates.push(rt); o.amts.push(a); o.chg.push(neg);
   });
@@ -1368,12 +1368,34 @@ function cmpStmtHtml(r, mode) {
   var rem = vs.filter(function (n) { return fxStrip(r['vrm' + n]) || fxParse(r, n); }).map(function (n) { var tx = fxStrip(r['vrm' + n]), fn = fxNote(r, n); return '<p class="rm"><b>' + esc(r['vendor' + n]) + ':</b> ' + (tx ? nl(tx) : '') + (tx && fn ? '<br>' : '') + esc(fn) + '</p>'; }).join('');
   return { html: '<table class="' + (mode === 'print' ? 't' : mode === 'xls' ? 'x' : 'tb cmp') + ' cmps">' + h + '<tbody>' + body + foot + '</tbody></table>', rem: rem, hasN: hasN, qSum: qSum };
 }
+function cmpWas(n, l) { return num(l['r' + n]); }
 function cmpTable(r) {
   r = cmpFix(r); CMP_LAST = r;
-  var l1o = r.l1Col ? offTag(r, r.l1Col) : '', g = cmpStmtHtml(r, 'screen'); if (!g) return '';
-  return '<div class="sec"><h4>Comparative statement ' + (r.l1Vendor ? '<span class="badge b-ok">L1: ' + esc(r.l1Vendor) + (l1o ? ' (' + esc(l1o) + ')' : '') + ' · ' + inr(r.l1Total) + '</span>' : '') + (num(r.saving) ? '<span class="badge b-info">Saves ' + inr(r.saving) + ' vs L2</span>' : '') +
-    '<button class="btn soft sm" style="margin-left:auto" data-cmpxls type="button">' + icon('download', 14) + 'Excel</button></h4><div style="overflow:auto">' + g.html + '</div>' + (g.rem ? '<div class="cmp-rem"><p class="note"><b>Vendor remarks</b></p>' + g.rem + '</div>' : '') +
-    '<p class="note" style="margin-top:8px">NQ = not quoted. * = vendor did not quote every item. ' + (g.hasN ? 'Negotiated block uses the negotiated rate where entered, otherwise the received rate. ' : '') + 'Highlighted column = L1 (lowest final amount among vendors who quoted every item).</p></div>';
+  var g = cmpStmtHtml(r, 'screen'); if (!g) return '';
+  var m = window.PE_CMP.summary(r, cmpCalc), warn = m.l1 && r.l1Vendor && String(r.l1Col || m.l1.n) !== String(m.l1.n);
+  return '<div class="sec">' + window.PE_CMP.html(m, { was: cmpWas }) + (warn ? '<div class="nudge">' + icon('warn', 20) + '<div class="grow">The saved L1 (' + esc(r.l1Vendor) + ') is different from this calculation. Open Edit and save once before creating the PO.</div></div>' : '') +
+    '<details class="qc-full"><summary>Full comparative statement (company format)</summary><div style="display:flex;margin:4px 0 10px"><button class="btn soft sm" data-cmpxls type="button">' + icon('download', 14) + 'Excel</button></div><div style="overflow:auto">' + g.html + '</div>' + (g.rem ? '<div class="cmp-rem"><p class="note"><b>Vendor remarks</b></p>' + g.rem + '</div>' : '') +
+    '<p class="note" style="margin-top:8px">NQ = not quoted. * = vendor did not quote every item. ' + (g.hasN ? 'Negotiated block uses the negotiated rate where entered, otherwise the received rate. ' : '') + 'Highlighted column = L1 (lowest final amount among vendors who quoted every item).</p></details></div>';
+}
+/* the open form as a saved record would look: foreign rates converted to INR, so the form and the saved statement always show the same total */
+function cmpLive() {
+  var d = {}; Object.keys(F.rec).forEach(function (k) { d[k] = F.rec[k]; }); d.lines = JSON.parse(JSON.stringify(F.lines));
+  [1, 2, 3, 4].forEach(function (n) {
+    var x = F.fx && F.fx[n]; if (!d['vendor' + n] || !x || x.cur === 'INR') return; var k = fxRateOf(x);
+    if (!(k > 0)) { d['_needFx' + n] = x.cur; d.lines.forEach(function (l) { l['r' + n] = l['n' + n] = ''; }); return; }
+    ['fr', 'tp', 'ntp'].forEach(function (q) { if (fxNum(d[q + n])) d[q + n] = r4(+d[q + n] * k); });
+    d.lines.forEach(function (l) { ['r', 'n'].forEach(function (q) { if (fxNum(l[q + n])) l[q + n] = r4(+l[q + n] * k); }); });
+    d['vrm' + n] = fxStrip(d['vrm' + n]) + '\n' + fxTag(x);
+  });
+  return d;
+}
+/* show only the boxes of vendors that are picked */
+function cmpTidy() {
+  if (!F || F.key !== 'quotes') return;
+  F.e.fields.forEach(function (f) {
+    var m = /^(off|fr|tp|ntp|tm|bag|pay|dly|vrm)([1-4])$/.exec(f.k); if (!m) return;
+    var el = $('pane').querySelector('.fgrid [data-hint="' + f.k + '"]'); if (el) el.parentElement.style.display = F.rec['vendor' + m[2]] ? '' : 'none';
+  });
 }
 function cmpXls(r) {
   r = cmpFix(r);
@@ -1423,7 +1445,7 @@ function poLinesFrom(lines, rateKey) {
 function makeFrom(target, srcKey, r) {
   if (target === 'po') return openForm('po', null, { prRef: r.id, department: r.department, project: r.project, subject: 'Order for supply of ' + (r.purpose || ''), lines: poLinesFrom(r.lines) });
   if (target === 'quotes') return openForm('quotes', null, { prRef: r.id, department: r.department, project: r.project, subject: r.purpose || '', lines: (r.lines || []).map(function (l) { var it = findOpt('items', l.item) || {}; return { sec: l.sec || '', item: l.item, hsn: it.hsn || '', qty: l.qty, uom: l.uom || it.uom || '', gst: String(it.gst || '18') }; }) });
-  if (target === 'poL1') { var n = +r.l1Col || [1, 2, 3, 4].filter(function (k) { return r['vendor' + k] === r.l1Vendor; })[0]; return openForm('po', null, { qcRef: r.id, prRef: r.prRef || '', vendor: r.l1Vendor, department: r.department, project: r.project, subject: 'Order for supply of ' + (r.subject || ''), lines: poLinesFrom(r.lines, 'r' + n) }); }
+  if (target === 'poL1') { var n = +r.l1Col || [1, 2, 3, 4].filter(function (k) { return r['vendor' + k] === r.l1Vendor; })[0]; return openForm('po', null, { qcRef: r.id, prRef: r.prRef || '', vendor: r.l1Vendor, department: r.department, project: r.project, subject: 'Order for supply of ' + (r.subject || ''), freight: r2(cmpCalc(r, n, 'n', r.lines || [], (r.lines || []).reduce(function (t, l) { return t + num(l.qty); }, 0)).tamt) || '', lines: poLinesFrom((r.lines || []).map(function (l) { var o = {}; Object.keys(l).forEach(function (k) { o[k] = l[k]; }); o.poRate = num(l['n' + n]) > 0 ? l['n' + n] : l['r' + n]; return o; }), 'poRate') }); }
   if (target === 'poVQ') return openForm('po', null, { vqRef: r.id, prRef: r.prRef || '', vendor: r.vendor, department: r.department, project: r.project, subject: 'Order for supply of ' + (r.subject || ''), quoteRef: [r.quoteNo, r.offerRef].filter(String).join(' / '), freight: r.freight || '', lines: poLinesFrom(r.lines, 'rate') });
   if (target === 'qcVQ') return openForm('quotes', null, { prRef: r.prRef || '', department: r.department, project: r.project, subject: r.subject || '', vendor1: r.vendor, off1: r.offerRef || '', lines: (r.lines || []).map(function (l) { var o = { sec: l.sec || '', item: l.item, hsn: l.hsn || '', qty: l.qty, uom: l.uom || '', gst: String(l.gst || '18'), r1: l.rate }; return o; }) });
   if (target === 'itemVQ') { var nl = (r.lines || []).filter(function (l) { return !findOpt('items', l.item); })[0]; if (nl) return openForm('items', null, { name: nl.item, uom: nl.uom || '', hsn: nl.hsn || '', gst: String(nl.gst || '18'), rate: nl.rate || '' }); return; }
@@ -1467,8 +1489,8 @@ function openForm(key, rec, preset) {
   var secName = (e.fields.filter(function (f) { return f.sec; })[0] || {}).sec;
   openDrawer('<div class="dh"><div><h2>' + (isNew ? 'New ' : 'Edit ') + esc(e.single.toLowerCase()) + (TCODE[key] && isNew ? ' <span class="badge b-mute">' + ({ po: 'ME21N', pr: 'ME51N', quotes: 'ME47', grn: 'MIGO', bills: 'MIRO', payments: 'F-53' }[key] || '') + '</span>' : '') + '</h2><div class="sub">' + (isNew ? esc(e.title) : esc(F.id)) + (preset && preset._copied ? ' · copied from ' + esc(preset._copied) : '') + '</div></div>' +
     (key === 'po' && isNew ? '<button class="btn soft sm" id="copyOld" style="margin-left:auto">' + icon('copy', 15) + 'Copy old PO</button>' : '') + '<button class="x" data-x' + (key === 'po' && isNew ? ' style="margin-left:8px"' : '') + '>×</button></div>' +
-    '<div class="dbody"><div class="db"><div class="sec"><div class="fgrid" id="fg"></div></div>' +
-    (e.lines ? '<div class="sec"><h4>' + esc(e.lines.l) + (e.lines.fixed ? ' <small class="note">(from PO)</small>' : '') + '</h4><div style="overflow:auto"><table class="lines" id="ln"></table></div>' + (e.lines.fixed ? '' : '<button class="btn soft sm" id="addLn" style="margin-top:10px">' + icon('plus', 14) + 'Add line</button>') + (key === 'quotes' ? '<button class="btn soft sm" id="pullQ" style="margin:10px 0 0 8px">Fill rates from quotations</button><button class="btn soft sm" id="pullPR" style="margin:10px 0 0 8px">Pull items from Indent</button><button class="btn soft sm" id="xqBtn" style="margin:10px 0 0 8px">Extract from PDF</button><div class="note" id="xqNote" style="margin-top:8px"></div>' : '') + '</div>' : '') +
+    '<div class="dbody"><div class="db">' + (key === 'quotes' ? '<div class="sec qc-up"><div><b>Upload all vendor quotations together</b><p class="note">2 to 4 PDFs or photos. The app reads the vendor, items, rates, GST, freight and terms. You check, then save.</p></div><button class="btn primary" id="xqBtn" type="button">Upload quotations</button></div>' : '') + '<div class="sec"><div class="fgrid" id="fg"></div></div>' +
+    (e.lines ? '<div class="sec"><h4>' + esc(e.lines.l) + (e.lines.fixed ? ' <small class="note">(from PO)</small>' : '') + '</h4><div style="overflow:auto"><table class="lines" id="ln"></table></div>' + (e.lines.fixed ? '' : '<button class="btn soft sm" id="addLn" style="margin-top:10px">' + icon('plus', 14) + 'Add line</button>') + (key === 'quotes' ? '<button class="btn soft sm" id="pullQ" style="margin:10px 0 0 8px">Fill rates from quotations</button><button class="btn soft sm" id="pullPR" style="margin:10px 0 0 8px">Pull items from Indent</button><button class="btn soft sm" id="negBtn" type="button" style="margin:10px 0 0 8px">Enter negotiated rates</button><div class="note" id="xqNote" style="margin-top:8px"></div>' : '') + '</div>' : '') +
     '<div class="sec" id="routeSec" style="display:none"><div class="routebox"><h5>Approval channel — who approves this</h5><div id="routeBox"></div></div></div>' +
     '<div class="sec" id="calcBox" style="display:none"></div>' + (secName ? '<div class="sec"><h4>' + esc(secName) + '</h4><div class="fgrid" id="fg2"></div></div>' : '') + '</div>' +
     (hasAssist ? '<aside class="assist" id="assist"><h4>ASSIST</h4><div id="asv"></div><div id="asi"></div></aside>' : '') + '</div>' +
@@ -1484,47 +1506,150 @@ function openForm(key, rec, preset) {
   if ($('fSubmit')) $('fSubmit').onclick = function () { saveForm(this, key === 'grn' ? 'post' : 'submit'); };
   if ($('pullQ')) $('pullQ').onclick = pullQuotes;
   if ($('pullPR')) $('pullPR').onclick = pullIndent;
-  if ($('xqBtn')) $('xqBtn').onclick = extractPdf;
+  if ($('xqBtn')) $('xqBtn').onclick = cmpUpload;
+  if ($('negBtn')) { F.showN = F.lines.some(function (l) { return [1, 2, 3, 4].some(function (n) { return num(l['n' + n]) > 0; }); }); $('negBtn').style.display = F.showN ? 'none' : ''; if (F.showN) renderLines(); $('negBtn').onclick = function () { F.showN = true; this.style.display = 'none'; renderLines(); calcPreview(); }; }
   if ($('addLn')) $('addLn').onclick = function () { F.lines.push(blankLine(e)); renderLines(); var t = $('ln').querySelectorAll('tbody tr'); var last = t[t.length - 1]; if (last) { var i = last.querySelector('input,select'); if (i) i.focus(); } };
   if ($('copyOld')) $('copyOld').onclick = copyOldModal;
   setTimeout(function () { var first = $('fg').querySelector('input:not([disabled]),select:not([disabled])'); if (first && window.innerWidth > 960) first.focus(); }, 350);
   if (window.PE_FORM_OPEN) try { PE_FORM_OPEN(key, F, isNew, setField); } catch (x) { }
 }
-function mergeQuoteLines(n, qlines) {
-  var added = 0, hit = 0;
-  (qlines || []).forEach(function (ql) {
-    var kk = qNorm(ql.item), ln = F.lines.filter(function (l) { return qNorm(l.item) === kk; })[0];
-    if (!ln) { ln = blankLine(F.e); ln.item = ql.item; ln.sec = ql.sec || ''; ln.hsn = ql.hsn || ''; ln.qty = ql.qty; ln.uom = ql.uom || ''; ln.gst = String(ql.gst || '18'); if (F.lines.length === 1 && !F.lines[0].item) F.lines[0] = ln; else F.lines.push(ln); added++; } else hit++;
-    ln['r' + n] = ql.rate; if (!ln.sec && ql.sec) ln.sec = ql.sec;
-  });
-  return { added: added, hit: hit };
+/* ---- Upload 2-4 quotations together (Dec 2026): read each file, match the items, person confirms, then the form fills ---- */
+function cmpUpload() {
+  var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'application/pdf,image/*';
+  inp.onchange = function () { var fl = Array.prototype.slice.call(inp.files); if (fl.length > 4) return toast('Choose up to 4 quotations at a time.', true); if (fl.length) cmpRead(fl); };
+  inp.click();
 }
-function extractPdf() {
-  var vn = [1, 2, 3, 4].filter(function (n) { return F.rec['vendor' + n]; });
-  if (!vn.length) return toast('Pick the vendors first.');
-  var pick = function (col) {
-    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,image/*';
-    inp.onchange = function () {
-      var f = inp.files[0]; if (!f) return; var b = $('xqBtn'); busy(b, true, 'Reading...');
-      aiPrep(f).then(function (file) { return call('aiExtract', S.token, 'quotes', { name: file.name, mime: file.mime, b64: file.b64 }); }).then(function (res) {
-        busy(b, false);
-        var d = res.data || {}, flags = (res.flags || []).slice();
-        if (res.vendor && res.vendor !== F.rec['vendor' + col]) flags.unshift('This PDF is from ' + res.vendor + ' but column V' + col + ' is ' + F.rec['vendor' + col] + '. Check the column.');
-        var m = mergeQuoteLines(col, res.lines);
-        if (d.offerRef && !F.rec['off' + col]) setField('off' + col, d.offerRef);
-        if (d.subject && !F.rec.subject) setField('subject', d.subject);
-        renderLines(); calcPreview();
-        $('xqNote').innerHTML = flags.length ? '<b>Check:</b><br>' + flags.map(esc).join('<br>') : '';
-        toast('V' + col + ': rates read for ' + (m.hit + m.added) + ' line(s)' + (m.added ? ', ' + m.added + ' new line(s) added' : '') + '. Please check and save.');
-      }).catch(function (x) { busy(b, false); fail(x); });
-    };
-    inp.click();
+function cmpRead(files) {
+  var f0 = F, b = $('xqBtn'), docs = [], i = 0, l0 = b.innerHTML; b.disabled = true;
+  var next = function () {
+    if (F !== f0) return;
+    if (i >= files.length) {
+      b.disabled = false; b.innerHTML = l0;
+      if (docs.every(function (d) { return d.err; })) return toast(docs[0].title + ': ' + docs[0].err, true);
+      return cmpReview(docs, true);
+    }
+    var f = files[i++]; b.innerHTML = '<span class="spin"></span>Reading ' + i + ' of ' + files.length;
+    aiPrep(f).then(function (x) {
+      return call('aiExtract', S.token, 'vq', { name: x.name, mime: x.mime, b64: x.b64 }).then(function (res) {
+        var d = res.data || {}, ls = (res.lines || []).filter(function (l) { return l.item; });
+        docs.push({ title: f.name, vendor: res.vendor || d.vendor || '', off: d.offerRef || '', quoteNo: d.quoteNo || '', subject: d.subject || '', freight: num(d.freight) || '', pay: d.paymentTerms || '', dly: d.deliveryTerms || '', lines: ls, err: ls.length ? '' : 'No items were found in this file.',
+          flags: (res.flags || []).filter(function (t) { return !/^DUPLICATE QUOTATION|quotation number was not found/i.test(t); }), file: { name: f.name, data: 'data:' + x.mime + ';base64,' + x.b64 } });
+      });
+    }).catch(function (x) { docs.push({ title: f.name, lines: [], flags: [], err: x.message || String(x) }); }).then(next);
   };
-  if (vn.length === 1) return pick(vn[0]);
-  var s = $('xqCol'); if (s) { var c0 = +s.value; s.remove(); return pick(c0); }
-  s = document.createElement('select'); s.id = 'xqCol'; s.className = 'in'; s.style.cssText = 'margin:10px 0 0 8px;max-width:240px';
-  s.innerHTML = vn.map(function (n) { return '<option value="' + n + '">For V' + n + ': ' + esc(F.rec['vendor' + n]) + (F.rec['off' + n] ? ' (' + esc(F.rec['off' + n]) + ')' : '') + '</option>'; }).join('');
-  $('xqBtn').insertAdjacentElement('afterend', s); toast('Choose the vendor column, then tap Extract from PDF again.');
+  next();
+}
+/* docs -> which line of the comparison each quoted item belongs to */
+function cmpPlan(docs) {
+  var C = window.PE_CMP, P = { base: [], q: {}, order: [] };
+  F.lines.forEach(function (l, i) { if (l.item) P.base.push({ id: 'b' + i, t: l.item, l: l }); });
+  docs.forEach(function (d, k) {
+    if (d.err) return;
+    var cand = P.base.concat(P.order.filter(function (id) { return P.q[id].to === 'new'; }).map(function (id) { return { id: id, t: P.q[id].l.item, l: P.q[id].l }; }));
+    C.match(d.lines.map(function (l) { return l.item; }), cand).forEach(function (m, i) {
+      var id = 'd' + k + '_' + i, l = d.lines[i], c = cand.filter(function (z) { return z.id === m.id; })[0], uv = c && l.uom && c.l.uom && C.unit(l.uom) !== C.unit(c.l.uom);
+      P.q[id] = { k: k, l: l, to: !m.id ? 'new' : m.clash ? '' : m.id, ask: cand.length > 0 && (!m.id || !m.sure || !!uv), unit: !!uv, guess: m.id };
+    });
+    d.lines.forEach(function (l, i) { P.order.push('d' + k + '_' + i); });
+  });
+  P.root = function (id) { var g = 0; while (P.q[id] && P.q[id].to !== 'new' && P.q[id].to && g++ < 9) id = P.q[id].to; return id; };
+  P.line = function (id) { return P.q[id] ? P.q[id].l : (P.base.filter(function (z) { return z.id === id; })[0] || {}).l; };
+  return P;
+}
+function cmpColumns(docs) {
+  var taken = {}, err = '';
+  docs.forEach(function (d) {
+    if (d.err || d.skip || err) return; var n = 0, free = [1, 2, 3, 4].filter(function (q) { return !taken[q]; });
+    if (d.col) n = d.col;
+    if (!n) n = free.filter(function (q) { return F.rec['vendor' + q] === d.vendor && (!F.rec['off' + q] || !d.off || qNorm(F.rec['off' + q]) === qNorm(d.off)); })[0];
+    if (!n) n = free.filter(function (q) { return !F.rec['vendor' + q]; })[0];
+    if (!n) { err = 'Only 4 vendors can be compared. Skip one file or remove a vendor.'; return; }
+    d.n = n; taken[n] = 1;
+  });
+  return err;
+}
+function cmpReview(docs, always) {
+  var f0 = F, P = cmpPlan(docs), asks = P.order.filter(function (id) { return P.q[id].ask; });
+  if (!always && !asks.length) { var e0 = cmpColumns(docs); return e0 ? toast(e0, true) : cmpApply(docs, P); }
+  var vn = (S.opts.vendors || []).map(function (o) { return o.v; }); [1, 2, 3, 4].forEach(function (n) { var v = F.rec['vendor' + n]; if (v && vn.indexOf(v) < 0) vn.push(v); });
+  var lab = function (l) { return l.item + ' (' + (l.qty || '?') + ' ' + (l.uom || '') + ')'; };
+  var draw = function (focus) {
+    var h = '<div class="qcr"><h3>Check before filling</h3><p class="note">Yellow items need your decision. Rates are read by AI, so check them once with the quotation.</p><h4>Vendors</h4>';
+    docs.forEach(function (d, k) {
+      h += '<div class="qcr-d"><div><b>' + esc(d.title) + '</b>' + (d.err ? '<small style="color:var(--r)">' + esc(d.err) + '</small>' : '<small>' + d.lines.length + ' item(s)' + (d.off ? ', offer ' + esc(d.off) : '') + '</small>') + d.flags.map(function (t) { return '<small>' + esc(t) + '</small>'; }).join('') + '</div>' +
+        (d.err ? '<span class="note">Not used. Upload it again or type it.</span>' : d.col ? '<b>' + esc(d.vendor) + '</b>' : '<select class="in" data-dv="' + k + '" aria-label="Vendor for ' + esc(d.title) + '"><option value="">Choose the vendor...</option>' + vn.map(function (v) { return '<option' + (v === d.vendor && !d.skip ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '<option value="~skip"' + (d.skip ? ' selected' : '') + '>Do not use this file</option></select>') + '</div>';
+    });
+    var on = asks.filter(function (id) { return !docs[P.q[id].k].skip; });
+    if (on.length) h += '<h4>Is this the same item?</h4>';
+    on.forEach(function (id) {
+      var q = P.q[id], opts = P.base.map(function (z) { return z.id; }).concat(P.order.filter(function (z) { return P.q[z].k < q.k && P.q[z].to === 'new' && !docs[P.q[z].k].skip; }));
+      var cur = q.to === 'new' || !q.to ? q.to : P.root(q.to); if (cur && cur !== 'new' && opts.indexOf(cur) < 0) cur = q.to = '';
+      var t = cur && cur !== 'new' ? P.line(cur) : null, why = !q.to ? 'The names are close but not the same. Please choose.' : q.to === 'new' ? 'Not found in the other quotations.' : 'The names are a little different. Please confirm.';
+      if (t && t.uom && q.l.uom && window.PE_CMP.unit(t.uom) !== window.PE_CMP.unit(q.l.uom)) why = 'Unit is different: ' + q.l.uom + ' here, ' + t.uom + ' there. The rates cannot be compared directly.';
+      h += '<div class="qcr-l ask"><div>' + esc(lab(q.l)) + '<small>' + esc(docs[q.k].vendor || docs[q.k].title) + ', rate ' + esc(q.l.rate || '-') + (why ? '. ' + esc(why) : '') + '</small></div><select class="in" data-ql="' + id + '" aria-label="Same item as"><option value="">Choose...</option>' +
+        opts.map(function (z) { return '<option value="' + z + '"' + (z === cur ? ' selected' : '') + '>Same as: ' + esc(lab(P.line(z))) + '</option>'; }).join('') + '<option value="new"' + (cur === 'new' ? ' selected' : '') + '>Different item, add a new line</option></select></div>';
+    });
+    var auto = P.order.filter(function (id) { return !P.q[id].ask && P.q[id].to !== 'new' && !docs[P.q[id].k].skip; });
+    if (auto.length) h += '<details><summary>' + auto.length + ' item(s) matched by name</summary>' + auto.map(function (id) { return '<div class="note">' + esc(docs[P.q[id].k].vendor || docs[P.q[id].k].title) + ': ' + esc(P.q[id].l.item) + ' = ' + esc(P.line(P.root(id)).item) + '</div>'; }).join('') + '</details>';
+    h += '<div class="qcr-err" id="qcrErr" aria-live="polite"></div><div class="mfoot"><button class="btn soft" data-close type="button">Cancel</button><button class="btn primary" id="qcrOk" type="button">Fill the comparison</button></div></div>';
+    if ($('modal').classList.contains('open') && $('mbox').querySelector('.qcr')) { var y = $('mbox').scrollTop; $('mbox').innerHTML = h; $('mbox').querySelectorAll('[data-close]').forEach(function (b) { b.onclick = closeModal; }); $('mbox').scrollTop = y; } else modal(h);
+    $('mbox').querySelectorAll('[data-dv]').forEach(function (s) { s.onchange = function () { var d = docs[+s.dataset.dv]; d.skip = s.value === '~skip'; if (!d.skip) d.vendor = s.value; draw('[data-dv="' + s.dataset.dv + '"]'); }; });
+    $('mbox').querySelectorAll('[data-ql]').forEach(function (s) { s.onchange = function () { P.q[s.dataset.ql].to = s.value; draw('[data-ql="' + s.dataset.ql + '"]'); }; });
+    $('qcrOk').onclick = function () {
+      if (F !== f0) return closeModal();
+      var bad = '', use = docs.filter(function (d) { return !d.err && !d.skip; });
+      if (!use.length) bad = 'Choose at least one quotation.';
+      use.forEach(function (d) { if (!bad && !d.vendor) bad = 'Choose the vendor for ' + d.title + '. If the vendor is not in the list, add it in Vendor Master first.'; });
+      docs.forEach(function (d, k) {
+        if (bad || d.err || d.skip) return; var seen = {};
+        d.lines.forEach(function (l, i) { var id = 'd' + k + '_' + i; if (bad) return; if (!P.q[id].to) { bad = 'Choose for: ' + l.item; return; } var r = P.root(id); if (seen[r]) bad = 'Two items of ' + d.vendor + ' point to the same line: ' + seen[r] + ' and ' + l.item + '. Change one.'; seen[r] = l.item; });
+      });
+      if (!bad) bad = cmpColumns(docs);
+      if (bad) { $('qcrErr').textContent = bad; $('qcrErr').scrollIntoView({ block: 'nearest' }); return; }
+      closeModal(); cmpApply(docs, P);
+    };
+    if (focus) { var fe = $('mbox').querySelector(focus); if (fe) fe.focus(); }
+  };
+  draw();
+}
+function cmpApply(docs, P) {
+  var made = {}, notes = [], fresh = {}, filled = 0;
+  P.base.forEach(function (z) { made[z.id] = z.l; });
+  F.lines = F.lines.filter(function (l) { return l.item; });
+  docs.forEach(function (d, k) {
+    if (d.err) { notes.push(d.title + ': ' + d.err); return; } if (d.skip) return;
+    var n = d.n, who = d.vendor, x = d.fx || null;
+    if (F.rec['vendor' + n] !== d.vendor) setField('vendor' + n, d.vendor);
+    var clash = [1, 2, 3, 4].some(function (q) { return q !== n && F.rec['vendor' + q] === d.vendor; });
+    if (d.off || (clash && !F.rec['off' + n])) setField('off' + n, d.off || d.quoteNo || 'Offer ' + n);
+    if (x) { F.fx = F.fx || {}; F.fx[n] = x; }
+    [['fr', d.freight && x ? r4(d.freight / x.rate) : d.freight], ['pay', d.pay], ['dly', d.dly]].forEach(function (z) { if (z[1] && (z[0] + n) in F.rec) setField(z[0] + n, z[1]); });
+    if (d.subject && !F.rec.subject) setField('subject', d.subject);
+    if (d.file) F.lines.forEach(function (l) { l['r' + n] = ''; if ('n' + n in l) l['n' + n] = ''; });      /* a new file replaces the old rates of this vendor */
+    d.lines.forEach(function (ql, i) {
+      var id = P.root('d' + k + '_' + i), ln = made[id], isNew = !ln;
+      if (isNew) { ln = blankLine(F.e); var it = findOpt('items', ql.item) || {}; ln.item = ql.item; ln.sec = ql.sec || ''; ln.hsn = ql.hsn || it.hsn || ''; ln.qty = ql.qty; ln.uom = ql.uom || it.uom || ''; ln.gst = String((x ? '' : ql.gst) || it.gst || '18'); F.lines.push(ln); made[id] = ln; fresh[id] = !!x; if (!x && !ql.gst) notes.push(who + ': GST % not found for ' + ql.item + '. ' + ln.gst + '% is taken.'); }
+      else {
+        if (fresh[id] && !x && ql.gst) { ln.gst = String(ql.gst); fresh[id] = false; }                     /* line came from an import quotation without GST */
+        if (num(ql.qty) && num(ln.qty) && num(ql.qty) !== num(ln.qty)) notes.push(who + ' quoted ' + ql.qty + ' ' + (ql.uom || '') + ' for ' + ln.item + ', the comparison uses ' + ln.qty + '.');
+        if (!x && ql.gst && num(ql.gst) !== num(ln.gst)) notes.push(who + ' shows GST ' + ql.gst + '% for ' + ln.item + ', the comparison uses ' + ln.gst + '%.');
+        if (ql.uom && ln.uom && window.PE_CMP.unit(ql.uom) !== window.PE_CMP.unit(ln.uom)) notes.push(who + ' uses unit ' + ql.uom + ' for ' + ln.item + ', the comparison uses ' + ln.uom + '. Correct the rate.');
+        if (!num(ln.qty) && num(ql.qty)) ln.qty = ql.qty;
+      }
+      var rt = num(ql.rate) > 0 ? (x ? r4(ql.rate / x.rate) : ql.rate) : ''; if ('n' + n in ln && num(ln['r' + n]) !== num(rt)) ln['n' + n] = '';
+      ln['r' + n] = rt; if (rt === '') notes.push(who + ': no rate for ' + ql.item + '.'); else filled++; if (!ln.sec && ql.sec) ln.sec = ql.sec;
+    });
+    if (d.file) {
+      var ff = F.e.fields.filter(function (f) { return f.t === 'files'; })[0];
+      if (ff) { var arr = F.rec[ff.k] = F.rec[ff.k] || []; if (!arr.some(function (a) { return a.data === d.file.data; })) { if (arr.length < (ff.max || 5)) arr.push(d.file); else notes.push(d.title + ' was not attached: the file limit is reached.'); } renderFiles(ff); }
+      d.flags.forEach(function (t) { notes.push(who + ': ' + t); });
+    }
+  });
+  if (!F.lines.length) F.lines.push(blankLine(F.e));
+  renderLines(); calcPreview();
+  $('xqNote').innerHTML = notes.length ? '<b>Please check:</b><br>' + notes.map(esc).join('<br>') : '';
+  toast(filled + ' rate(s) filled.' + (notes.length ? ' ' + notes.length + ' point(s) to check below the items.' : ' Check and save.'));
+  var cb = $('calcBox'); if (cb && cb.style.display !== 'none') cb.scrollIntoView({ block: 'start' });
 }
 function pullIndent() {
   var b = $('pullPR'); if ($('prSel')) { $('prSel').remove(); return; }
@@ -1565,19 +1690,15 @@ function pullQuotes() {
       if (!c.length) { notes.push('V' + n + ': no quotation found'); return; }
       jobs.push(call('getRecord', S.token, 'vq', c[0].id).then(function (g) { return { n: n, q: g.rec }; }));
     });
+    var f0 = F;
     return Promise.all(jobs).then(function (list) {
-      var added = 0;
-      list.forEach(function (o) {
-        var q = o.q, n = o.n; if (!F.rec['off' + n] && q.offerRef) setField('off' + n, q.offerRef);
-        (q.lines || []).forEach(function (ql) {
-          var kk = qNorm(ql.item), ln = F.lines.filter(function (l) { return qNorm(l.item) === kk; })[0];
-          if (!ln) { ln = blankLine(F.e); ln.item = ql.item; ln.sec = ql.sec || ''; ln.hsn = ql.hsn || ''; ln.qty = ql.qty; ln.uom = ql.uom || ''; ln.gst = String(ql.gst || '18'); if (F.lines.length === 1 && !F.lines[0].item) F.lines[0] = ln; else F.lines.push(ln); added++; }
-          ln['r' + n] = ql.rate; if (!ln.sec && ql.sec) ln.sec = ql.sec;
-        });
-        notes.push('V' + n + ': ' + q.id + (q.offerRef ? ' (' + q.offerRef + ')' : '') + ', ' + (q.lines || []).length + ' lines');
-      });
-      renderLines(); calcPreview(); busy(b, false);
-      toast(notes.join(' | ') + (added ? ' | ' + added + ' new line(s) added' : ''));
+      busy(b, false); if (F !== f0) return;
+      if (notes.length) toast(notes.join(' | '), true);
+      if (!list.length) return;
+      cmpReview(list.map(function (o) {
+        var q = o.q, h = ent('vq') ? vqHold(ent('vq')) : '', x = h ? vqParse(q[h]) : null;
+        return { title: q.id + (q.quoteNo ? ' / ' + q.quoteNo : ''), vendor: F.rec['vendor' + o.n], col: o.n, off: q.offerRef || '', quoteNo: q.quoteNo || '', freight: num(q.freight) || '', pay: q.paymentTerms || '', dly: q.deliveryTerms || '', lines: q.lines || [], flags: [], err: '', fx: x };
+      }), false);
     });
   }).catch(function (x) { busy(b, false); fail(x); });
 }
@@ -1668,7 +1789,7 @@ function onFieldChange(k) {
   if (key === 'bills' && (k === 'taxable' || k === 'gstRate' || k === 'vendor')) gstSplit();
   if (key === 'bills' && (k === 'tdsPct' || k === 'taxable')) { if (num(r.tdsPct) > 0) setField('tds', r2(num(r.taxable) * num(r.tdsPct) / 100)); }
   if (key === 'payments' && k === 'billRef') { var b = findOpt('payableBills', r.billRef); if (b) { setField('vendor', b.vendor); setField('amount', r2(b.balance)); assistVendor(b.vendor); } }
-  if (key === 'quotes' && /^(vendor|off)\d$/.test(k)) renderLines();
+  if (key === 'quotes' && /^(vendor|off)\d$/.test(k)) { renderLines(); cmpTidy(); }
   if (window.PE_FIELD_CHANGE) try { PE_FIELD_CHANGE(F, k, setField, setHint); } catch (x) { }
   if (key === 'approvals' && k === 'toName') { var uo = findOpt('users', r.toName); if (uo) { r.toDept = uo.dept || ''; r.toDesg = uo.des || ''; setHint('toName', esc((uo.des || '') + (uo.dept ? ' · ' + uo.dept : '')), 'ok'); } }
   refreshRoute();
@@ -1714,9 +1835,9 @@ function renderLines() {
   var cols = e.lines.cols.filter(function (c) { return c.t !== 'hidden'; });
   if (key === 'quotes') fxPanel();
   if (key === 'vq') vqPanel();
-  if (key === 'quotes') cols = cols.filter(function (c) { var m = /^r(\d)$/.exec(c.k); return !m || F.rec['vendor' + m[1]]; });
+  if (key === 'quotes') cols = cols.filter(function (c) { var m = /^([rn])(\d)$/.exec(c.k); return !m || (F.rec['vendor' + m[2]] && (m[1] === 'r' || F.showN)); });
   if (!F.lines.length) { $('ln').innerHTML = '<tr><td class="note" style="padding:14px">' + (key === 'grn' ? 'Select a PO to load its pending items.' : 'No lines.') + '</td></tr>'; return; }
-  var label = function (c) { var m = /^r(\d)$/.exec(c.k); return m && key === 'quotes' ? esc(String(F.rec['vendor' + m[1]]).slice(0, 18) + (F.rec['off' + m[1]] ? ' · ' + String(F.rec['off' + m[1]]).slice(0, 10) : '')) + (fxIsF(m[1]) ? ' <small>(' + F.fx[m[1]].cur + ')</small>' : '') : esc(c.l) + (key === 'vq' && c.k === 'rate' && fxIsF(1) ? ' <small>(' + F.fx[1].cur + ')</small>' : ''); };
+  var label = function (c) { var m = /^[rn](\d)$/.exec(c.k); return m && key === 'quotes' ? (c.k[0] === 'n' ? '<span style="color:var(--ok)">Negotiated</span><br>' : '') + esc(String(F.rec['vendor' + m[1]]).slice(0, 18) + (F.rec['off' + m[1]] ? ' · ' + String(F.rec['off' + m[1]]).slice(0, 10) : '')) + (fxIsF(m[1]) ? ' <small>(' + F.fx[m[1]].cur + ')</small>' : '') : esc(c.l) + (key === 'vq' && c.k === 'rate' && fxIsF(1) ? ' <small>(' + F.fx[1].cur + ')</small>' : ''); };
   $('ln').innerHTML = '<thead><tr><th>#</th>' + cols.map(function (c) { return '<th>' + label(c) + (c.req ? ' <span class="req">*</span>' : '') + '</th>'; }).join('') + (fixed ? '' : '<th></th>') + '</tr></thead><tbody>' +
     F.lines.map(function (l, i) {
       return '<tr data-i="' + i + '"><td class="n">' + (i + 1) + '</td>' + cols.map(function (c) {
@@ -1798,10 +1919,8 @@ function calcPreview() {
     if (tot > S.sess.config.poLimit) rows.splice(3, 0, ['Approval', 'Dept Head + MD (above ' + inrShort(S.sess.config.poLimit) + ')']);
   }
   if (k === 'quotes') {
-    var tots = [1, 2, 3, 4].map(function (n) { if (!r['vendor' + n]) return null; var b = 0, g = 0, full = true, fxf = fxIsF(n), kk = fxRate(n); F.lines.forEach(function (l) { var v = l['r' + n]; if (v === '' || v == null || !(num(v) > 0)) full = false; else { var am = num(l.qty) * num(v); b += am; g += fxf ? 0 : am * num(l.gst) / 100; } }); var fr = num(r['fr' + n]); return { n: n, v: r['vendor' + n] + (r['off' + n] ? ' (' + r['off' + n] + ')' : '') + (fxf ? ' [' + F.fx[n].cur + ']' : ''), f: r2(fr * kk), t: r2((b + g + fr) * kk), full: full, fx: fxf ? F.fx[n] : null, ft: r2(b + g + fr) }; }).filter(Boolean);
-    var ok = tots.filter(function (x) { return x.full && x.t > 0; }).sort(function (a, b) { return a.t - b.t; });
-    rows = []; tots.forEach(function (x) { rows.push([x.v + (ok[0] && ok[0].n === x.n ? '  ★ L1' : '') + (x.full ? '' : '  (incomplete)'), inr(x.t)]); if (x.fx) rows.push(['    ' + x.fx.cur + ' ' + f2(x.ft) + ' @ ₹' + fxRateOf(x.fx).toFixed(4) + ' (no GST)', x.fx.cur + ' ' + f2(x.ft)]); if (x.f) rows.push(['    of which freight / P&F', inr(x.f)]); });
-    if (ok.length > 1) rows.push(['Saving vs L2', inr(ok[1].t - ok[0].t)]);
+    var lm = window.PE_CMP.summary(cmpLive(), cmpCalc), lh = window.PE_CMP.html(lm, { was: cmpWas });
+    box.style.display = lh ? '' : 'none'; box.innerHTML = lh; cmpTidy(); cmpBest(); return;
   }
   if (k === 'bills') { var t2 = r2(num(r.taxable) + num(r.cgst) + num(r.sgst) + num(r.igst)); var tds = num(r.tdsPct) > 0 ? r2(num(r.taxable) * num(r.tdsPct) / 100) : num(r.tds); rows = [['Invoice total', inr(t2)], ['TDS', inr(tds)], ['Net payable', inr(t2 - tds)]]; }
   if (k === 'clientbills') rows = [['Invoice total', inr(num(r.taxable) + num(r.gst))]];
@@ -1812,7 +1931,15 @@ function calcPreview() {
   if (k === 'vehicles' && r.endKm !== '' && r.startKm !== '') rows = [['Distance', r2(num(r.endKm) - num(r.startKm)) + ' km']];
   box.style.display = rows.length ? '' : 'none';
   box.innerHTML = '<div class="totals" style="max-width:none">' + rows.map(function (x) { return '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>';
-  if (k === 'quotes' && $('ln')) $('ln').querySelectorAll('tbody tr').forEach(function (tr) { var l = F.lines[+tr.dataset.i]; var b = -1, br = Infinity; [1, 2, 3, 4].forEach(function (n) { var v = l['r' + n]; if (r['vendor' + n] && v !== '' && v != null && num(v) > 0 && num(v) * fxRate(n) < br) { br = num(v) * fxRate(n); b = n; } }); tr.querySelectorAll('[data-c]').forEach(function (el) { var m = /^r(\d)$/.exec(el.dataset.c); if (m) el.parentElement.classList.toggle('best', +m[1] === b); }); });
+}
+
+/* green cell = lowest final rate for that item (negotiated rate counts when it is typed) */
+function cmpBest() {
+  if ($('ln')) $('ln').querySelectorAll('tbody tr').forEach(function (tr) {
+    var l = F.lines[+tr.dataset.i]; if (!l) return; var b = -1, br = Infinity;
+    [1, 2, 3, 4].forEach(function (n) { var v = num(l['n' + n]) > 0 && num(l['r' + n]) > 0 ? num(l['n' + n]) : num(l['r' + n]); if (F.rec['vendor' + n] && v > 0 && fxRate(n) > 0 && v * fxRate(n) < br) { br = v * fxRate(n); b = n; } });
+    tr.querySelectorAll('[data-c]').forEach(function (el) { var m = /^([rn])(\d)$/.exec(el.dataset.c); if (m) el.closest('td').classList.toggle('best', +m[2] === b && (m[1] === 'n' ? num(l['n' + b]) > 0 : !(num(l['n' + b]) > 0))); });
+  });
 }
 
 /* ---------------- assist panel ---------------- */
