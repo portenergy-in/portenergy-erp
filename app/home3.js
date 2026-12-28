@@ -101,9 +101,9 @@
     var n = new Date(), ym = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2), k = h.kpi || {};
     var po = null; (k.poChart || []).forEach(function (x) { if (x.ym === ym) po = x.v; });
     var inM = function (v) { return ymd(v).slice(0, 7) === ym; };
-    var bills = d && d.bills ? d.bills.filter(function (r) { return inM(r.billDate); }).reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0) : null;
+    var bills = d && d.bills ? d.bills.filter(function (r) { return inM(r.billDate) && r.status !== 'Rejected'; }).reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0) : null;
     var grn = d && d.grn ? d.grn.filter(function (r) { return inM(r.date); }).length : null;
-    var pay = d && d.pay ? d.pay.filter(function (r) { return inM(r.date); }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0) : null;
+    var pay = d && d.pay ? d.pay.filter(function (r) { return inM(r.date) && r.status === 'Paid'; }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0) : null;
     var row = function (i, l, v) { return '<li>' + ic(i, 20) + '<span>' + l + '</span><b>' + v + '</b></li>'; };
     return '<ul class="hx-sum">' + row('chart', 'PO Value (approved)', po == null ? '-' : money(po)) + row('box', 'GRNs Received', grn == null ? '-' : grn) + row('bill', 'Bills Received', bills == null ? '-' : money(bills)) + row('card', 'Payments Made', pay == null ? '-' : money(pay)) + '</ul>';
   }
@@ -119,7 +119,7 @@
     if (!list.length) return '<div class="hx-empty"><b>No ongoing projects</b>Add sites under Projects / Sites.</div>';
     return '<table class="hx-tb"><thead><tr><th>#</th><th>Project / Site</th><th>Status</th><th>Progress</th></tr></thead><tbody>' + list.map(function (p, i) {
       var L = S.latest[p.name] || {}, a = daysAgo(L.d), st = p.pstatus || 'Active', cls, lab;
-      if (st === 'On Hold') { cls = 'warn'; lab = 'On Hold'; } else if (L.d == null) { cls = 'mute'; lab = 'No reports'; } else if (a > 3) { cls = 'bad'; lab = 'No report ' + a + 'd'; } else { cls = 'ok'; lab = 'On track'; }
+      if (st === 'On Hold') { cls = 'warn'; lab = 'On Hold'; } else if (L.d == null) { cls = 'mute'; lab = 'No reports'; } else if (a > 3) { cls = 'bad'; lab = 'No report ' + a + 'd'; } else { cls = 'ok'; lab = 'Reporting'; }
       var pg = L.pg || 0;
       return '<tr data-go=\'data-k="projects"\'><td>' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b>' + (p.location ? '<small>' + esc(p.location) + '</small>' : '') + '</td><td><span class="hx-pill ' + cls + '">' + esc(lab) + '</span></td><td><div class="hx-pg"><b>' + (L.d ? pg + '%' : '-') + '</b><i><em style="width:' + pg + '%"></em></i></div></td></tr>';
     }).join('') + '</tbody></table>';
@@ -182,7 +182,6 @@
     });
     var done = false; try { done = localStorage.getItem('pe_ng_init5') === '1'; } catch (x) { }
     if (!done) {
-      n.querySelectorAll('.ng[data-g]:not(.closed) .ngh').forEach(function (b) { b.click(); });
       try { localStorage.setItem('pe_ng_init5', '1'); } catch (x) { }
     }
   }

@@ -1,0 +1,46 @@
+/* © 2026 Port Energy Private Limited. Action Desk, track line, money guard (Dec 2026) */
+.dk-s{margin:0 0 24px}
+.dk-s h3{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:700;margin:0;color:var(--ink)}
+.dk-s h3 svg{color:#0084F0}.dk-s .note{margin:3px 0 10px}
+.dk-n{font-size:13px;font-weight:700;background:rgba(0,132,240,.13);color:#0056AE;border-radius:9px;padding:2px 9px}
+.dk-sum{margin-left:auto;font-variant-numeric:tabular-nums}
+.dk-l{display:grid;gap:8px}.dk-l[hidden]{display:none}.dk-x{margin-top:8px}.dk-s .btn.ghost{margin-top:8px}
+.dk-r{display:flex;align-items:center;gap:16px;width:100%;padding:13px 16px;text-align:left;background:#fff;border:1px solid #DFE5F3;border-radius:13px;cursor:pointer;font:inherit;color:var(--ink)}
+.dk-r:hover{border-color:#0084F0}.dk-r:focus-visible,.tk-s:focus-visible,.dk-strip:focus-visible{outline:2px solid #0084F0;outline-offset:2px}
+.dk-t{flex:1;min-width:0}.dk-t b{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.dk-t>span{display:block;font-size:14px;margin-top:2px;line-height:1.4}.dk-t small{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+.dk-e{flex:none;text-align:right;font-variant-numeric:tabular-nums}.dk-e b{display:block;font-size:16px;white-space:nowrap}
+.dk-e em{display:inline-block;margin-top:4px;font-style:normal;font-size:12.5px;font-weight:700;border-radius:8px;padding:3px 9px;background:#EDF1F9;color:#44506F;white-space:nowrap}
+.dk-r.s2 em{background:#FEF1DD;color:#8A5200}.dk-r.s3 em{background:#FDE8EA;color:#A5112C}
+.dk-strip{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:13px 18px;border:1px solid #F3D9A8;background:#FFF7E8;border-radius:16px;text-align:left;cursor:pointer;font:inherit;color:#5B3A00}
+.dk-strip.bad{border-color:#F5B3BE;background:#FFF0F2;color:#7A0F22}
+.dk-si{flex:none;display:grid}.dk-st{flex:1;min-width:0}.dk-st b{display:block;font-size:15.5px}.dk-st span{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-sg{flex:none;font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.dk-w{display:flex;gap:12px;padding:13px 16px;margin:0 0 12px;border:1px solid #F5B3BE;background:#FFF0F2;color:#7A0F22;border-radius:13px;font-size:14px}
+.dk-w svg{flex:none;margin-top:1px}.dk-w p{margin:3px 0 0}.dk-a{border:0;background:none;padding:4px 2px;font:inherit;font-weight:700;color:inherit;text-decoration:underline;cursor:pointer}
+.tk{display:flex;overflow-x:auto;padding:16px 10px 14px!important}
+.tk-s{flex:1 0 92px;min-width:0;position:relative;display:block;padding:0 4px;border:0;background:none;text-align:center;font:inherit;color:var(--ink)}
+button.tk-s{cursor:pointer}
+.tk-s::before{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:#DDE3F0}
+.tk-s:first-child::before{display:none}.tk-s.done::before,.tk-s.now::before{background:#0E9F6E}
+.tk-s i{position:relative;z-index:1;display:grid;place-items:center;width:27px;height:27px;margin:0 auto 7px;border-radius:50%;border:3px solid #DDE3F0;background:#fff;color:#fff}
+.tk-s.done i{background:#0E9F6E;border-color:#0E9F6E}.tk-s.now i,.tk-s.next i{border-color:#F0A020;background:#FFF4DF}
+.tk-s.tk-me i{box-shadow:0 0 0 4px rgba(0,132,240,.22)}
+.tk-s b{display:block;font-size:13.5px}.tk-s small{display:block;font-size:12.5px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.tk-s.none b,.tk-s.skip b{color:var(--muted);font-weight:500}.tk-s.now small,.tk-s.next small{color:#8A5200;font-weight:700}
+button.tk-s:hover b{text-decoration:underline}
+html.pe-dark .dk-r{background:#1E2433;border-color:rgba(190,200,225,.16)}
+html.pe-dark .dk-n{color:#9CC8FF}html.pe-dark .dk-e em{background:rgba(190,200,225,.14);color:#C9D2E8}
+html.pe-dark .dk-r.s2 em{background:#3B2D16;color:#F2C27B}html.pe-dark .dk-r.s3 em{background:#451C26;color:#FFA5B4}
+html.pe-dark .dk-strip{background:#3B2D16;border-color:#5D4722;color:#F6D59F}html.pe-dark .dk-strip.bad,html.pe-dark .dk-w{background:#3A1A22;border-color:#64303C;color:#FFB9C4}
+html.pe-dark .tk-s::before{background:#39425A}html.pe-dark .tk-s.done::before,html.pe-dark .tk-s.now::before{background:#0E9F6E}
+html.pe-dark .tk-s i{background:#1E2433;border-color:#39425A}html.pe-dark .tk-s.done i{background:#0E9F6E;border-color:#0E9F6E}html.pe-dark .tk-s.now i,html.pe-dark .tk-s.next i{border-color:#F0A020;background:#3B2D16}
+html.pe-dark .tk-s.now small,html.pe-dark .tk-s.next small{color:#F2C27B}
+@media(max-width:640px){.dk-r{gap:10px;padding:12px 13px;align-items:flex-start}.dk-e b{font-size:15px}.dk-sg{display:none}.dk-st span{white-space:normal}
+.tk{display:block;padding:12px 14px!important}
+.tk-s{display:grid;grid-template-columns:27px 1fr auto;align-items:center;gap:12px;width:100%;min-height:40px;padding:0;text-align:left}
+.tk-s i{margin:0}.tk-s b{font-size:14px}.tk-s small{text-align:right}
+.tk-s::before{top:-50%;left:12px;width:3px;height:100%}}
+.dk-i{margin-top:6px;font-size:13px;font-weight:700;color:#A5112C;line-height:1.4}html.pe-dark .dk-i{color:#FFA5B4}
+.btn.dk-wa{background:#fff!important;color:#00348F!important;border:0;flex:none}
+.tk-s{animation:none!important;transform:none!important}
+html.pe-dark .btn.dk-wa{background:rgba(255,255,255,.16)!important;color:#fff!important}

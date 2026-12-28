@@ -635,6 +635,7 @@ function CMDS() {
   add('HEALTH', 'ERP Health - data quality monitor', function () { go({ v: 'health' }); }, function () { return S.sess.user.admin; });
   add('SYS', 'System administration & diagnostics', function () { go({ v: 'sys' }); }, function () { return S.sess.user.admin; });
   add('ORG', 'Organisation chart', function () { go({ v: 'org' }); });
+  add('DESK', 'Action Desk - what needs action now', function () { go({ v: 'desk' }); }, function () { return !!document.querySelector('#nav [data-v="desk"]'); });
   add('INBOX', 'My approvals', function () { go({ v: 'inbox' }); });
   add('HOME', 'Home dashboard', function () { go({ v: 'home' }); });
   return c;
@@ -860,6 +861,7 @@ function bindInbox(el, after) {
       openDetail(r.dataset.k, r.dataset.id);
     };
   });
+  if (window.PE_INBOX) try { PE_INBOX(el); } catch (x) { }
 }
 function inbox(v) {
   setTitle('Approvals', 'Items waiting for your action');
@@ -1200,7 +1202,8 @@ function renderDetail(e, res) {
     $('delGo').onclick = function () { var b = this; busy(b, true, 'Deleting'); call('deleteRecord', S.token, e.key, r.id).then(function () { closeModal(); closeDrawer(); toast('Deleted.'); if (S.reloadList) S.reloadList(); }).catch(function (z) { busy(b, false); fail(z); }); };
   };
   if (e.key === 'vendors' && $('x360')) call('vendorInsight', S.token, r.name).then(function (vi) { if (!vi || !$('x360')) return; $('x360').innerHTML = '<div class="sec"><h4>Vendor 360</h4><div class="kv"><div><span>PO value (all time)</span><b>' + inr(vi.poValue) + '</b></div><div><span>Open POs</span><b>' + vi.openPos + '</b></div><div><span>Outstanding</span><b>' + inr(vi.outstanding) + '</b></div><div><span>Tax type</span><b>' + (vi.vendor.intra ? 'CGST + SGST (Tamil Nadu)' : 'IGST (other state)') + '</b></div></div></div>' + (vi.pos.length ? related('Recent POs', vi.pos, 'po', function (p) { return fdate(p.date) + ' · ' + esc(p.subject || '') + ' · ' + inr(p.total); }) : ''); bindRel(); }).catch(function () { });
-  if (e.key === 'items' && $('x360')) call('itemInsight', S.token, r.name).then(function (ii) { if (!ii || !$('x360') || !ii.history.length) return; $('x360').innerHTML = '<div class="sec"><h4>Purchase history</h4><div class="kv" style="margin-bottom:12px"><div><span>Last rate</span><b>' + inr(ii.last.rate) + '</b></div><div><span>Lowest</span><b>' + inr(ii.min) + '</b></div><div><span>Average</span><b>' + inr(ii.avg) + '</b></div></div><table class="tb"><thead><tr><th>Date</th><th>PO</th><th>Vendor</th><th class="num">Qty</th><th class="num">Rate</th></tr></thead><tbody>' + ii.history.map(function (hh) { return '<tr class="click" data-rel="po" data-id="' + esc(hh.po) + '"><td>' + fdate(hh.date) + '</td><td>' + esc(hh.po) + '</td><td>' + esc(hh.vendor) + '</td><td class="num">' + esc(hh.qty) + ' ' + esc(hh.uom || '') + '</td><td class="num">' + inr(hh.rate) + '</td></tr>'; }).join('') + '</tbody></table></div>'; bindRel(); }).catch(function () { });
+  if (e.key === 'items' && e.perm !== false && $('x360')) call('itemInsight', S.token, r.name).then(function (ii) { if (!ii || !$('x360') || !ii.history.length) return; $('x360').innerHTML = '<div class="sec"><h4>Purchase history</h4><div class="kv" style="margin-bottom:12px"><div><span>Last rate</span><b>' + inr(ii.last.rate) + '</b></div><div><span>Lowest</span><b>' + inr(ii.min) + '</b></div><div><span>Average</span><b>' + inr(ii.avg) + '</b></div></div><table class="tb"><thead><tr><th>Date</th><th>PO</th><th>Vendor</th><th class="num">Qty</th><th class="num">Rate</th></tr></thead><tbody>' + ii.history.map(function (hh) { return '<tr class="click" data-rel="po" data-id="' + esc(hh.po) + '"><td>' + fdate(hh.date) + '</td><td>' + esc(hh.po) + '</td><td>' + esc(hh.vendor) + '</td><td class="num">' + esc(hh.qty) + ' ' + esc(hh.uom || '') + '</td><td class="num">' + inr(hh.rate) + '</td></tr>'; }).join('') + '</tbody></table></div>'; bindRel(); }).catch(function () { });
+  if (window.PE_DETAIL) try { PE_DETAIL(e, r); } catch (z) { }
   function bindRel() { $('pane').querySelectorAll('[data-rel]').forEach(function (b) { b.onclick = function () { openDetail(b.dataset.rel, b.dataset.id); }; }); }
 }
 function secRows(lines, ncol, rowFn, subFn) {
@@ -1806,7 +1809,7 @@ function renderFields() {
     el.addEventListener('input', h); el.addEventListener('change', h); moneyWords(k);
   });
   e.fields.filter(function (f) { return f.t === 'files'; }).forEach(function (f) { renderFiles(f); });
-  if (window.PE_ACCESS) try { PE_ACCESS(F.key); } catch (x) { }
+  if (window.PE_ACCESS) try { PE_ACCESS(F, setField); } catch (x) { }
 }
 function setField(k, v) { F.rec[k] = v; var el = $('pane').querySelector('.fgrid [data-k="' + k + '"]'); if (el) { if (el.dataset.phone) ccApply(el, v); else el.value = v; el.classList.remove('flash'); void el.offsetWidth; el.animate && el.animate([{ background: '#FFF0F7' }, { background: '#fff' }], { duration: 900 }); } }
 function setHint(k, html, cls) { var h = $('pane').querySelector('[data-hint="' + k + '"]'); if (h) { h.innerHTML = html; h.className = 'hint ' + (cls || ''); } }
@@ -2011,6 +2014,7 @@ function assistItem(name, i) {
   if (!$('asi') || !name) return;
   var key = String(name).toLowerCase();
   var render = function (ii) {
+    if (ii && ent('items') && ent('items').perm === false) ii = { master: ii.master, hsn: ii.hsn, gst: ii.gst, uom: ii.uom, history: [] };   /* purchase rates are for the purchase team */
     S.ii[key] = ii;
     if (!$('asi') || !F) return;
     var g = !ii || !ii.hsn ? hsnGuess(name) : null;
@@ -2099,6 +2103,7 @@ function saveForm(btn, then) {
   if (e.lines) data.lines = F.lines;
   if (e.key === 'quotes') { var fxe = fxApply(data); if (fxe) { toast(fxe, true); return; } }
   if (e.key === 'vq') { var vxe = vqApply(data); if (vxe) { toast(vxe, true); return; } }
+  if (window.PE_GUARD && PE_GUARD(F, function () { saveForm(btn, then); })) return;
   busy(btn, true, 'Saving');
   var other = $('fSubmit') && btn !== $('fSubmit') ? $('fSubmit') : $('fSave'); if (other) other.disabled = true;
   var key = F.key;

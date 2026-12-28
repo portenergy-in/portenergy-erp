@@ -120,6 +120,7 @@
     site: { t: 'Site progress report', d: 'Daily site reports: progress, manpower and safety by project.', i: 'clipboard', c: '#1667C4' },
     my: { t: 'My work report', d: 'Your requests, approvals waiting for you and your tasks.', i: 'target', c: '#121B54' }
   };
+  window.PE_REPORTS = function () { var R = X().rep(), a = X().admin() ? Object.keys(RDEF) : (R.view && R.view.length ? R.view : ['my']); return Object.keys(RDEF).filter(function (k) { return a.indexOf(k) > -1; }).map(function (k) { return { k: k, t: RDEF[k].t, d: RDEF[k].d }; }); };
   function reportsPage(v) {
     P().setTitle('Reports', 'Formatted reports · print or save as PDF');
     var R = X().rep(), allowed = X().admin() ? Object.keys(RDEF) : (R.view && R.view.length ? R.view : ['my']);
@@ -188,7 +189,7 @@
     acc: function () {
       return Promise.all([rows('bills'), rows('payments'), rows('clientbills'), rows('expenses')]).then(function (r) {
         var b = r[0] || [], pay = r[1] || [], cb = r[2] || [], ex = r[3] || [], t = today(), out = [];
-        var due = b.filter(function (x) { return n(x.balance) > 0 && !/Rejected|Paid$/.test(x.status); });
+        var due = b.filter(function (x) { return n(x.balance) > 0 && x.status !== 'Rejected' && x.status !== 'Paid'; });
         var od = due.filter(function (x) { return x.dueDate && x.dueDate < t; });
         out.push(box([['Payables outstanding', short(due.reduce(function (s, x) { return s + n(x.balance); }, 0)), '', due.length + ' bill(s)'], ['Overdue', short(od.reduce(function (s, x) { return s + n(x.balance); }, 0)), od.length ? 'bad' : '', od.length + ' bill(s)'],
           ['Payments to approve', pay.filter(function (x) { return x.status === 'Requested'; }).length, 'warn'], ['Receivables', short(cb.reduce(function (s, x) { return s + n(x.balance); }, 0)), 'good', cb.filter(function (x) { return n(x.balance) > 0; }).length + ' invoice(s)']]));

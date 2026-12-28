@@ -4,6 +4,12 @@
 (function () {
   'use strict';
   var RELEASES = [
+    { id: '2026-12-28e', date: '28 Dec 2026', title: 'Action Desk: the app tells you what is waiting', items: [
+      { i: '📊', t: 'Category pages with live numbers', d: 'Tap Accounts, Procurement or any category to see its main numbers, what to do first and the latest entries.' },
+      { i: '🎯', t: 'Action Desk', d: 'One page shows late bills, orders that are not moving, late material and sites without a report. The most urgent comes first.' },
+      { i: '🛡️', t: 'Double payment warning', d: 'If a bill, payment or approval looks entered already, the app warns you before you save and warns the approver too.' },
+      { i: '🚚', t: 'Follow a purchase in one line', d: 'Open an indent, order or bill to see Indent, Order, Received, Bill and Paid. Tap a step to open it.' }
+    ] },
     { id: '2026-12-28d', date: '28 Dec 2026', title: 'A simple menu, category by category', items: [
       { i: '🗂️', t: 'One page for each category', d: 'Tap Procurement, Accounts or Workspace in the menu. Only that category opens, in the order you work.' },
       { i: '👷', t: 'You see only what is yours', d: 'The menu shows only the sections you have access to. Site staff get a short, simple menu.' },
@@ -96,6 +102,7 @@
     setTimeout(function () { if (!document.getElementById('pePushBar') && !document.getElementById('peDob')) show(); else setTimeout(check, 4000); }, 3500);
   }
   var HOW = {
+    '2026-12-28e': { go: { v: 'desk' }, goLabel: 'Open Action Desk', steps: ['Open Action Desk from the menu.', 'Start from the top. Red is urgent.', 'Tap a row to open the record and finish the work.', 'Tap Share summary to send the list on WhatsApp.'] },
     '2026-12-28d': { steps: ['Open the menu and tap a category, for example Procurement.', 'Tap the section you need, or tap New to add an entry straight away.', 'To go back to the category, tap its name above the page title.', 'Need one more section? Ask your Super Admin.'] },
     '2026-12-28c': { steps: ['Open any list, for example Purchase / Work Orders or Vendor Bills.', 'Use Sort by to change the order.', 'Tap a row to open it.', 'Tap the table button at the top right if you want all columns.'] },
     '2026-12-28b': { go: { v: 'list', k: 'vq' }, goLabel: 'Open Vendor Quotations', steps: ['For PO terms: open Purchase / Work Orders and tap New.', 'Choose the vendor and add the items.', 'Scroll to Terms & Conditions. They are written for your material. Change the material type if it is not correct.', 'Read the terms, edit what you need, then Save & submit.'] },
