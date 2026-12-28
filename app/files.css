@@ -8,6 +8,7 @@
 .of-t button{flex:none;min-height:56px;padding:8px 18px;border:1px solid #CFDAEF;border-radius:13px 13px 0 0;border-bottom:0;background:#E9EFFA;color:#33436F;font:inherit;text-align:left;cursor:pointer}
 .of-t b{display:block;font-size:15.5px}.of-t span{font-size:13px}
 .of-t button.on{background:#00186B;border-color:#00186B;color:#fff}
+.of-0 .btn{margin-top:16px;min-height:48px}
 .of-g{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}.of-g.two{grid-template-columns:minmax(0,1fr) 350px}
 .of-c{background:#C9D4E8;border:9px solid #00186B;border-radius:0 12px 12px 12px;overflow:hidden}
 .of-r{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);border-bottom:9px solid #8DA0C6;background:linear-gradient(#DCE5F4,#EEF3FB 45%)}.of-r:last-child{border-bottom:0}

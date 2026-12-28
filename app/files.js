@@ -115,15 +115,18 @@
   function page(v) {
     var S = P().S, e = P().ent(KEY), can = !!e.canCreate; P().setTitle('Office Files', 'Which cupboard, row and position');
     v.innerHTML = '<div class="of"><div class="of-top"><label class="of-s">' + P().icon('search', 20) + '<input id="ofQ" type="search" autocomplete="off" placeholder="File name, year, month or company" aria-label="Find a file" value="' + esc(U.q) + '"></label><div class="of-a">' +
-      (can ? '<button class="btn primary" id="ofNew">' + P().icon('plus', 16) + 'Add file</button>' : '') + '<button class="btn soft" id="ofPr">' + P().icon('print', 16) + 'Print list</button>' + (can ? '<button class="btn soft" id="ofIm">Import Excel</button><input type="file" id="ofF" accept=".xlsx" hidden>' : '') + '</div></div><div id="ofB"><div class="empty"><span class="spin"></span></div></div></div>';
+      (can ? '<button class="btn primary" id="ofNew">' + P().icon('plus', 16) + 'Add file</button>' : '') + '<button class="btn soft" id="ofPr">' + P().icon('print', 16) + 'Print list</button>' + (can ? '<button class="btn soft" id="ofIm">Import Excel</button>' : '') + '</div></div><div id="ofB"><div class="empty"><span class="spin"></span></div></div></div>';
     var qi = document.getElementById('ofQ'), t = 0;
     qi.oninput = function () { U.q = qi.value; clearTimeout(t); t = setTimeout(function () { pick(true); draw(); }, 90); };
     qi.onkeydown = function (ev) { if (ev.key === 'Enter') { var r = find(rowsNow(), U.q)[0]; if (r) { choose(r.id, true); qi.blur(); } } };
-    if (can) { document.getElementById('ofNew').onclick = function () { P().openForm(KEY, null, U.rack ? { rack: U.rack } : null); }; var f = document.getElementById('ofF'); document.getElementById('ofIm').onclick = function () { f.click(); }; f.onchange = function () { var x = f.files[0]; f.value = ''; if (x) importFile(x); }; }
+    if (can) { document.getElementById('ofNew').onclick = function () { P().openForm(KEY, null, U.rack ? { rack: U.rack } : null); }; document.getElementById('ofIm').onclick = chooseFile; chooser(); }
     document.getElementById('ofPr').onclick = printRack;
     var load = function () { return P().call('listRecords', S.token, KEY).then(function (r) { S.cache[KEY] = r.rows; S.total[KEY] = r.total; if (on()) { pick(); draw(); } }).catch(function (x) { if (on() && !rowsNow().length) document.getElementById('ofB').innerHTML = '<div class="empty"><b>Could not load the file list</b>' + esc(x.message) + '</div>'; }); };
     S.reloadList = load; S.redrawList = function () { if (on()) { pick(); draw(); } }; if (S.cache[KEY]) { pick(); draw(); } load(); if (window.innerWidth > 960) qi.focus({ preventScroll: true });
   }
+  /* kept outside the page, so a refresh while the file window is open does not lose the chosen file */
+  function chooser() { var f = document.getElementById('ofF'); if (f) return f; f = document.createElement('input'); f.type = 'file'; f.id = 'ofF'; f.accept = '.xlsx'; f.hidden = true; document.body.appendChild(f); f.onchange = function () { var x = f.files[0]; if (x) importFile(x).then(function () { f.value = ''; }); }; return f; }
+  function chooseFile() { chooser().click(); }
   function on() { return !!document.getElementById('ofB'); }
   function pick(typed) {
     var L = rowsNow(), R = racks(L), hit = U.q ? find(L, U.q) : []; if (!R.some(function (r) { return r.r === U.rack; })) U.rack = R.length ? R[0].r : null;
@@ -139,7 +142,7 @@
   }
   function draw() {
     var B = document.getElementById('ofB'); if (!B) return; var L = rowsNow(), e = P().ent(KEY);
-    if (!L.length) { B.innerHTML = '<div class="empty of-0"><b>No files in the list yet</b>' + (e.canCreate ? 'Tap Import Excel and choose your Office File Master List, or add files one by one.' : 'Ask the office team to add the file list.') + '</div>'; return; }
+    if (!L.length) { B.innerHTML = '<div class="empty of-0"><b>No files in the list yet</b>' + (e.canCreate ? 'Choose your Office File Master List to add all files together.<br><button class="btn primary" id="ofIm2">Choose the Excel file</button>' : 'Ask the office team to add the file list.') + '</div>'; if (e.canCreate) document.getElementById('ofIm2').onclick = chooseFile; return; }
     var hit = U.q ? find(L, U.q) : [], on = {}, R = racks(L), any = U.q && find(L, U.q + '').length, sel = L.filter(function (x) { return x.id === U.sel; })[0]; hit.forEach(function (x) { on[x.id] = 1; });
     var tabs = '<div class="of-t" role="tablist">' + R.map(function (r) { var n = hit.filter(function (x) { return str(x.rack) === r.r; }).length; return '<button role="tab" aria-selected="' + (r.r === U.rack) + '" class="' + (r.r === U.rack ? 'on' : '') + '" data-r="' + esc(r.r) + '"><b>' + esc(rackName(r.r)) + '</b><span>' + (U.q ? n + ' found' : r.n + (r.n === 1 ? ' file' : ' files')) + '</span></button>'; }).join('') + '</div>';
     var cup = '<div class="of-c" role="tabpanel">' + shelves(L, U.rack).map(function (s) {
@@ -166,8 +169,8 @@
 
   /* ================= import: shows what will be added, the person confirms ================= */
   function importFile(f) {
-    if (!/\.xlsx$/i.test(f.name)) return P().toast('Choose an Excel file (.xlsx).', true);
-    f.arrayBuffer().then(readBook).then(function (sh) {
+    if (!/\.xlsx$/i.test(f.name)) { P().toast('Choose an Excel file (.xlsx).', true); return Promise.resolve(); }
+    P().toast('Reading the Excel file'); return f.arrayBuffer().then(readBook).then(function (sh) {
       var rows = rowsOf(sh); if (!rows || !rows.length) throw new Error('No list found. The sheet needs the headings File Name and Rack.');
       return P().call('listRecords', P().S.token, KEY).then(function (r) { P().S.cache[KEY] = r.rows; ask(rows, fresh(rows, r.rows)); });
     }).catch(function (x) { P().toast((x && x.message) || 'Could not read this Excel file.', true); });
