@@ -40,7 +40,7 @@ html.pe-dark .qc-t th:first-child,html.pe-dark .qc-t td:first-child{background:#
 .pt-r{flex:1 1 220px;max-width:340px}#ptMw{flex:0 1 150px}.pt .note{flex:1 1 100%;margin:0}
 /* Vendor quotations list (Dec 2026) */
 #tbl:has(.vql){background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none}
-.vql-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 2px 4px;font-size:13px;color:var(--muted)}.vql-bar .in{width:auto;min-width:160px;padding:8px 12px}
+.vql-bar>span{margin-right:auto}.vql-bar b{color:var(--ink)}.vql-bar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 2px 4px;font-size:13px;color:var(--muted)}.vql-bar .in{width:auto;min-width:160px;padding:8px 12px}
 .vql-h{font-size:13.5px;color:var(--muted);margin:14px 4px 8px;font-weight:700;letter-spacing:0}
 .vql-r{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:4px 16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:8px;cursor:pointer}
 .vql-r:hover{border-color:var(--sky);background:#F7FAFF}.vql-r:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
@@ -58,3 +58,9 @@ html.pe-dark .vql-r{background:#1E2433}html.pe-dark .vql-r:hover{background:#252
 html.pe-dark .vql-ok{background:#143A30;color:#7FE0B8}html.pe-dark .vql-bad{background:#43202A;color:#FF9AAB}html.pe-dark .vql-warn{background:#3B2D16;color:#F2C27B}html.pe-dark .vql-mute{background:#2A3144;color:#B4BCCE}
 .vql-to{color:var(--muted)}.vql-a .badge{margin-top:4px}.vql-st small{display:block;margin-top:3px}
 @media(max-width:620px){.vql-a .badge{margin-top:0}.vql-a{flex-wrap:wrap;align-items:center}.vql-st{display:flex;gap:8px;align-items:center}}
+/* Easy view for all lists (Dec 2026) */
+.vql-info{background:#E6F1FE;color:#1667C4}.vql-pink{background:#FFE8F3;color:#B0004F}
+html.pe-dark .vql-info{background:#16304F;color:#8FC2F7}html.pe-dark .vql-pink{background:#42203A;color:#FF9CCB}
+.vql-in{color:#0B7D57}html.pe-dark .vql-in{color:#7FE0B8}.vql-st{display:block}.vql-st .note{margin:3px 0 0;color:var(--muted)}.vql-a>.btn{margin-top:8px}
+#ibx.vql .empty{background:#fff;border:1px solid var(--line);border-radius:14px}html.pe-dark #ibx.vql .empty{background:#1E2433}
+@media(max-width:620px){.vql-bar{flex-wrap:wrap}.vql-bar>span{flex:1 1 100%}.vql-a>.btn{margin-top:4px}}
