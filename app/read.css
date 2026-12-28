@@ -1,0 +1,17 @@
+/* © 2026 Port Energy Private Limited. Quotation reader (Dec 2026) */
+.qr-d{display:flex;align-items:center;gap:16px;padding:18px;border:2px dashed #8FBDF0;border-radius:14px;background:#F1F7FF;cursor:pointer}
+.qr-d input{position:absolute;opacity:0;width:1px;height:1px}
+.qr.over .qr-d,.qr-d:hover{border-color:#0070E0;background:#E4F0FF}.qr-d:focus-within{outline:2px solid #0084F0;outline-offset:2px}
+.qr-i{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#0070E0;color:#fff}
+.qr-t{flex:1;min-width:0}.qr-t b{display:block;font-size:16.5px;line-height:1.3}.qr-t small{display:block;margin-top:3px;font-size:13.5px;line-height:1.4;color:#4A5674}
+.qr-w{display:flex;align-items:center;gap:14px;margin-top:12px;padding:14px 16px;border-radius:12px;background:#EAF3FF;color:#00408A}
+.qr-w b{display:block;font-size:15px}.qr-w small{font-size:13px}.qr-w .spin{flex:none}
+.qr-m{margin-top:12px;padding:14px 16px;border-radius:12px;font-size:14px;line-height:1.5}
+.qr-m>b{display:block;font-size:16px;line-height:1.35}.qr-m p{margin:3px 0 0}.qr-m ul{margin:8px 0 0;padding-left:19px}.qr-m li{margin:4px 0}.qr-m details{margin-top:10px}.qr-m summary{cursor:pointer;font-weight:700}.qr-m .btn{margin-top:12px}
+.qr-m.ok{background:#E3F7EF;color:#07573B}.qr-m.chk{background:#FFF3DA;color:#5B3A00}.qr-m.bad{background:#FFE9ED;color:#8A1029}
+#ln .in.qr-y{background:#FFE9A8!important;box-shadow:inset 0 0 0 2px #E59A00!important;color:#3A2600!important}
+.qr-s{flex:none;width:47%;border-left:1px solid var(--line);background:#5A6072;overflow:auto}.qr-s iframe{display:block;width:100%;height:100%;border:0}.qr-s img{display:block;width:100%}
+.drawer.qr-wide .pane{width:min(1680px,100%)}
+html.pe-dark .qr-d{background:#18233B;border-color:#3B5C8C}html.pe-dark .qr-t small{color:#AEB9D4}
+html.pe-dark .qr-w{background:#18233B;color:#B5D6FF}html.pe-dark .qr-m.ok{background:#143A30;color:#9BE8C8}html.pe-dark .qr-m.chk{background:#3B2D16;color:#F6D59F}html.pe-dark .qr-m.bad{background:#3A1A22;color:#FFB9C4}
+@media(max-width:640px){.qr-d{flex-wrap:wrap;gap:12px;padding:14px}.qr-t{flex:1 1 60%}.qr-d .btn{width:100%;justify-content:center;min-height:46px}}

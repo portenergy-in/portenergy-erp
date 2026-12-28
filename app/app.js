@@ -1561,11 +1561,11 @@ function cmpRead(files) {
       return cmpReview(docs, true);
     }
     var f = files[i++]; b.innerHTML = '<span class="spin"></span>Reading ' + i + ' of ' + files.length;
-    aiPrep(f).then(function (x) {
-      return call('aiExtract', S.token, 'vq', { name: x.name, mime: x.mime, b64: x.b64 }).then(function (res) {
+    PE_READ.prep([f]).then(function (x) {
+      return PE_READ.read(x).then(function (res) {   /* read twice and checked by arithmetic (read.js) */
         var d = res.data || {}, ls = (res.lines || []).filter(function (l) { return l.item; });
         docs.push({ title: f.name, vendor: res.vendor || d.vendor || '', off: d.offerRef || '', quoteNo: d.quoteNo || '', subject: d.subject || '', freight: num(d.freight) || '', pay: d.paymentTerms || '', dly: d.deliveryTerms || '', lines: ls, err: ls.length ? '' : 'No items were found in this file.',
-          flags: (res.flags || []).filter(function (t) { return !/^DUPLICATE QUOTATION|quotation number was not found/i.test(t); }), file: { name: f.name, data: 'data:' + x.mime + ';base64,' + x.b64 } });
+          flags: (res.flags || []).filter(function (t) { return !/^DUPLICATE QUOTATION|quotation number was not found/i.test(t); }).concat(res.state === 'match' ? 'Total agrees with the quotation: ' + res.printed.toLocaleString('en-IN') : res.state === 'diff' ? 'Total does not agree with the quotation. Check the rates.' : [], res.cur !== 'INR' ? 'The quotation is in ' + res.cur + '. Choose the currency in the form.' : [], res.marks.map(function (z) { return z.why; }).filter(function (w, i, a) { return a.indexOf(w) === i; }), res.fix), file: { name: f.name, data: x.keep[0] } });
       });
     }).catch(function (x) { docs.push({ title: f.name, lines: [], flags: [], err: x.message || String(x) }); }).then(next);
   };
@@ -1898,7 +1898,7 @@ function renderLines() {
       return;
     }
     var h = function () {
-      var l = F.lines[i]; l[c] = el.value;
+      var l = F && F.lines && F.lines[i]; if (!l || !document.body.contains(el)) return; l[c] = el.value;
       if (c === 'tstatus' && el.value === 'Completed') l.pct = 100;
       if (c === 'received' && key === 'grn') { l.accepted = el.value; var ac = tr.querySelector('[data-c="accepted"]'); if (ac) ac.value = el.value; }
       after();
@@ -1908,6 +1908,7 @@ function renderLines() {
   });
   $('ln').querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var tr = b.closest('tr'); tr.style.transition = 'all .25s'; tr.style.opacity = 0; setTimeout(function () { F.lines.splice(+tr.dataset.i, 1); if (!F.lines.length) F.lines.push(blankLine(e)); renderLines(); calcPreview(); }, 220); }; });
   F.lines.forEach(function (l, i) { if (l.item && !l.hsn) hsnHint(i); });
+  if (window.PE_READ) PE_READ.paint(F);
 }
 function setCell(tr, k, v) { var x = tr.querySelector('[data-c="' + k + '"]'); if (x) { x.value = v; x.animate && x.animate([{ background: '#E6F1FE' }, { background: '#fff' }], { duration: 800 }); } }
 function itemPicked(i, tr, name) {
@@ -2792,6 +2793,7 @@ if (HB.on) google.script.history.setChangeHandler(function (e) {
 });
 window.PE = { S: S, $: $, esc: esc, icon: icon, call: call, toast: toast, busy: busy, fail: fail, store: store, go: function (r) { go(r); }, setTitle: setTitle, skeleton: skeleton,
   modal: function (h) { modal(h); }, closeModal: closeModal, closeSide: closeSide, ent: ent, inr: inr, inrShort: inrShort, num: num, r2: r2, fdate: fdate, ddot: ddot, today: today, initials: initials,
+  FORM: function () { return F; }, setField: setField, redraw: function (f) { if (f !== F) return; renderLines(); calcPreview(); F.e.fields.forEach(function (x) { if (x.t === 'files') renderFiles(x); }); },
   markNav: markNav, openForm: openForm, openDetail: openDetail, printHtml: printHtml, words: words, nl: nl, openAI: function () { openAI(); }, closeAI: closeAI, keysModal: keysModal, SHORTCUTS: SHORTCUTS,
   CMDS: CMDS, badge: badge, debounce: debounce, refreshBoot: refreshBoot, fval: fval, colDef: colDef, greet: greet, aiSendText: function (q) { return aiSend(q); }, AI: AI, buildNav: buildNav, findOpt: findOpt, userDes: userDes,
   printPO: printPO, printQuotes: printQuotes, printIOA: printIOA, printCircular: printCircular, printDecision: printDecision, printGeneric: printGeneric, printRecord: printRecord, sheet: sheet, letterhead: letterhead };

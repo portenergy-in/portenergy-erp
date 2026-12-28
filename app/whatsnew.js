@@ -4,6 +4,11 @@
 (function () {
   'use strict';
   var RELEASES = [
+    { id: '2026-12-28f', date: '28 Dec 2026', title: 'Vendor Quotation fills by itself', items: [
+      { i: '📄', t: 'Upload and it fills', d: 'Open a new Vendor Quotation and upload the PDF or photos of the pages. Vendor, number, dates, items, rates, GST, freight and terms are filled and the file is attached.' },
+      { i: '🧮', t: 'Read twice, then checked', d: 'Each quantity x rate is checked with the printed amount, and the total with the printed grand total.' },
+      { i: '🟡', t: 'Yellow means check', d: 'Only what could not be proved is yellow. Open the quotation beside the form and compare.' }
+    ] },
     { id: '2026-12-28e', date: '28 Dec 2026', title: 'Action Desk: the app tells you what is waiting', items: [
       { i: '📊', t: 'Category pages with live numbers', d: 'Tap Accounts, Procurement or any category to see its main numbers, what to do first and the latest entries.' },
       { i: '🎯', t: 'Action Desk', d: 'One page shows late bills, orders that are not moving, late material and sites without a report. The most urgent comes first.' },
@@ -102,6 +107,7 @@
     setTimeout(function () { if (!document.getElementById('pePushBar') && !document.getElementById('peDob')) show(); else setTimeout(check, 4000); }, 3500);
   }
   var HOW = {
+    '2026-12-28f': { go: { v: 'list', k: 'vq' }, goLabel: 'Open Vendor Quotations', steps: ['Open Vendor Quotations and tap New.', 'Tap Choose file. Pick one PDF, or the photos of all pages.', 'Wait up to a minute.', 'Check the yellow points, then save.'] },
     '2026-12-28e': { go: { v: 'desk' }, goLabel: 'Open Action Desk', steps: ['Open Action Desk from the menu.', 'Start from the top. Red is urgent.', 'Tap a row to open the record and finish the work.', 'Tap Share summary to send the list on WhatsApp.'] },
     '2026-12-28d': { steps: ['Open the menu and tap a category, for example Procurement.', 'Tap the section you need, or tap New to add an entry straight away.', 'To go back to the category, tap its name above the page title.', 'Need one more section? Ask your Super Admin.'] },
     '2026-12-28c': { steps: ['Open any list, for example Purchase / Work Orders or Vendor Bills.', 'Use Sort by to change the order.', 'Tap a row to open it.', 'Tap the table button at the top right if you want all columns.'] },
