@@ -365,6 +365,7 @@ function loggedIn(r) { S.token = r.token; store.set('pe_token', r.token); try { 
 function signOut(silent) {
   if (!silent && S.token) call('logout', S.token).catch(function () { });
   store.del('pe_token'); store.del('pe_boot'); S.token = null; S.sess = null; S.cache = {};
+  if (!silent) { aiForget(); if (window.PE_CACHE_CLEAR) PE_CACHE_CLEAR(); }
   $('menu').classList.remove('open'); closeDrawer(); closeModal(); closePal();
   showLogin();
 }
@@ -373,8 +374,10 @@ function signOut(silent) {
    SHELL
    ===================================================================== */
 var GROUPS = ['Workspace', 'Communication', 'Procurement', 'Accounts', 'Materials', 'Office Admin', 'Administration', 'System'];
+/* AI chat is private to one person: forget it on sign out and when another person signs in on this device */
+function aiForget() { try { AI.h = []; AI.file = null; AI.last = null; store.del('pe_ai'); } catch (x) { } }
 function applyBoot(b, first) {
-  try { store.set('pe_uid', String(b.session.user.name || '').replace(/\W+/g, '_')); } catch (x) { }
+  try { var nu = String(b.session.user.name || '').replace(/\W+/g, '_'), ou = store.get('pe_uid'); if (ou && ou !== nu) aiForget(); store.set('pe_uid', nu); } catch (x) { }
   S.sess = b.session; S.opts = b.options || {}; S.home = b.home;
   try { store.set('pe_boot', JSON.stringify({ session: b.session, options: b.options, home: b.home })); } catch (e) { }
   $('login').style.display = 'none'; $('app').style.display = 'block';
@@ -441,9 +444,9 @@ function buildNav() {
   if (!S.sess.user.admin) call('myDeptSheets', S.token).then(function (l) {
     S.mySheets = l || [];
     if (!S.mySheets.length || $('navMySheets')) return;
-    var g = document.createElement('div'); g.className = 'ng';
+    var rh = $('nav').querySelector('.ng[data-g="Reports & Help"] .items > div'), g = document.createElement('div'); g.className = 'ng';
     g.innerHTML = '<div class="ngh" style="cursor:default">REPORTS</div><div class="items"><div><button class="ni" data-v="mysheets" id="navMySheets">' + icon('ledger') + 'Department sheets</button></div></div>';
-    $('nav').appendChild(g);
+    if (rh) rh.appendChild(g.querySelector('.ni')); else $('nav').appendChild(g);
     $('navMySheets').onclick = function () { closeSide(); go({ v: 'mysheets' }); };
     markNav();
   }).catch(function () { });
@@ -521,6 +524,7 @@ function markNav() {
     b.classList.toggle('on', !!on);
     if (on) { var ng = b.closest('.ng.closed'); if (ng) ng.classList.remove('closed'); }
   });
+  if (window.PE_CATS) PE_CATS.mark();
 }
 function setInboxCount(n) { var c = $('inboxCt'); if (!c) return; c.style.display = n ? '' : 'none'; c.textContent = n; }
 function go(r) {
@@ -1802,6 +1806,7 @@ function renderFields() {
     el.addEventListener('input', h); el.addEventListener('change', h); moneyWords(k);
   });
   e.fields.filter(function (f) { return f.t === 'files'; }).forEach(function (f) { renderFiles(f); });
+  if (window.PE_ACCESS) try { PE_ACCESS(F.key); } catch (x) { }
 }
 function setField(k, v) { F.rec[k] = v; var el = $('pane').querySelector('.fgrid [data-k="' + k + '"]'); if (el) { if (el.dataset.phone) ccApply(el, v); else el.value = v; el.classList.remove('flash'); void el.offsetWidth; el.animate && el.animate([{ background: '#FFF0F7' }, { background: '#fff' }], { duration: 900 }); } }
 function setHint(k, html, cls) { var h = $('pane').querySelector('[data-hint="' + k + '"]'); if (h) { h.innerHTML = html; h.className = 'hint ' + (cls || ''); } }

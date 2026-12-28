@@ -4,6 +4,11 @@
 (function () {
   'use strict';
   var RELEASES = [
+    { id: '2026-12-28d', date: '28 Dec 2026', title: 'A simple menu, category by category', items: [
+      { i: '🗂️', t: 'One page for each category', d: 'Tap Procurement, Accounts or Workspace in the menu. Only that category opens, in the order you work.' },
+      { i: '👷', t: 'You see only what is yours', d: 'The menu shows only the sections you have access to. Site staff get a short, simple menu.' },
+      { i: '🔒', t: 'Your chat stays private', d: 'Signing out now clears your AI chat and saved screens from that phone or computer.' }
+    ] },
     { id: '2026-12-28c', date: '28 Dec 2026', title: 'All lists are easy to read', items: [
       { i: '✨', t: 'One easy view everywhere', d: 'Every list now shows what it is, who, the amount and the status in one row. What needs approval comes first.' },
       { i: '↕️', t: 'Sort in one tap', d: 'Use Sort by to see the newest, the highest amount or names from A to Z.' },
@@ -91,6 +96,7 @@
     setTimeout(function () { if (!document.getElementById('pePushBar') && !document.getElementById('peDob')) show(); else setTimeout(check, 4000); }, 3500);
   }
   var HOW = {
+    '2026-12-28d': { steps: ['Open the menu and tap a category, for example Procurement.', 'Tap the section you need, or tap New to add an entry straight away.', 'To go back to the category, tap its name above the page title.', 'Need one more section? Ask your Super Admin.'] },
     '2026-12-28c': { steps: ['Open any list, for example Purchase / Work Orders or Vendor Bills.', 'Use Sort by to change the order.', 'Tap a row to open it.', 'Tap the table button at the top right if you want all columns.'] },
     '2026-12-28b': { go: { v: 'list', k: 'vq' }, goLabel: 'Open Vendor Quotations', steps: ['For PO terms: open Purchase / Work Orders and tap New.', 'Choose the vendor and add the items.', 'Scroll to Terms & Conditions. They are written for your material. Change the material type if it is not correct.', 'Read the terms, edit what you need, then Save & submit.'] },
     '2026-12-28': { go: { v: 'list', k: 'quotes' }, goLabel: 'Open Quotation Comparison', steps: ['Open Quotation Comparison and tap New.', 'Tap Upload quotations and choose all the vendor PDFs together.', 'Check the vendor names. For yellow items, choose the same item or a new line.', 'Tap Fill the comparison. Check the rates once with the quotations.', 'After negotiation tap Enter negotiated rates and type the new rates.', 'Save, then create the PO from L1.'] },

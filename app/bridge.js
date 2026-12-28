@@ -149,6 +149,8 @@
       if (changed) try { window.dispatchEvent(new CustomEvent('pe-fresh', { detail: { fn: fn, args: args, res: res } })); } catch (x) { }
     }, function () { }).then(function () { delete inflight[k]; net(-1); });
   }
+  /* sign out: remove saved screens from this device (entries waiting to upload are kept) */
+  window.PE_CACHE_CLEAR = function () { try { tx('kv', 'readwrite', function (s) { return s.clear(); }).catch(function () { }); } catch (x) { } };
   window.PE_CACHE_PUT = function (fn, args, res) { cachePut(fn, args, res); };
   function smart(fn, args) {
     if (SWR[fn] && uid()) {

@@ -1,7 +1,7 @@
 /* © 2026 Port Energy Private Limited. All rights reserved. Proprietary and confidential. */
 /**
  * PORT ENERGY ERP - PRO FEATURES
- *  - every module shows in the menu; modules without access show a lock and a polite "not authorised" page
+ *  - the menu shows only modules the person has access to; an old link to another module shows a polite "not authorised" page
  *  - user photos (Super Admin page) and the photo in the top bar
  *  - mail settings (Super Admin): every automatic email on / off
  *  - Materials department: live stock status, short / excess, service due back, movement trail
@@ -56,11 +56,7 @@
   window.PE_NAV = function () {
     var s = sess(); if (!s) return;
     var have = {}; s.entities.forEach(function (e) { have[e.key] = 1; });
-    CATALOG.forEach(function (c) {
-      if (have[c[0]]) return;
-      var box = groupEl(c[2]);
-      box.insertAdjacentHTML('beforeend', navBtn(' data-lock="' + c[0] + '" data-k="' + c[0] + '"', c[3], c[1], '<span class="pe-lock">' + ic('lock', 12) + '</span>'));
-    });
+    groupEl('Communication'); /* chat and polls are for everyone. Modules without access are not listed at all */
     var rh = groupEl('Reports & Help');
     rh.insertAdjacentHTML('beforeend', navBtn(' data-v="reports"', 'ledger', 'Reports', '<span class="tc">Alt R</span>') +
       (have.matitems || have.matmoves ? navBtn(' data-v="matstatus"', 'pulse', 'Material status board') : '') +
