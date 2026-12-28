@@ -277,7 +277,7 @@ var ID_CSS = '.idc{width:85.6mm;height:54mm;border-radius:3mm;overflow:hidden;po
         var f = document.createElement('iframe'); f.className = 'pf'; document.body.appendChild(f);
         var d = f.contentWindow.document; d.open(); d.write(h); d.close();
         try { localStorage.setItem('pe_tid_' + yy, String(seq)); } catch (x) { }
-        setTimeout(function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (x) { P().toast('Print is not available here.'); } }, 400);
+        setTimeout(function () { if (window.PE_PRINT_GO && window.PE_PRINT_GO(f)) return; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (x) { P().toast('Print is not available here.'); } }, 400);
       };
     }
     /* 5. Meetings: schedule Google Meet / in-person meetings, invite staff, mail attendees */

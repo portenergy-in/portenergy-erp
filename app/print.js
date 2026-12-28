@@ -65,7 +65,7 @@
     opt = opt || {};
     if (!lines || !lines.length) return '';
     return '<table class="t" style="font-size:9pt"><thead><tr><th style="width:8mm">#</th>' + cols.map(function (c) { return '<th' + (c.w ? ' style="width:' + c.w + '"' : '') + '>' + esc(c.l) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      lines.map(function (l, i) { return '<tr><td class="ct">' + (i + 1) + '</td>' + cols.map(function (c) { var v = c.f ? c.f(l) : l[c.k]; return '<td class="' + (c.r ? 'r' : c.c ? 'ct' : '') + '">' + (c.html ? v : esc(v == null ? '' : v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+      lines.map(function (l, i) { return '<tr><td class="ct">' + (i + 1) + '</td>' + cols.map(function (c) { var v = c.f ? c.f(l) : l[c.k]; return '<td class="' + (c.r ? 'r' : c.c ? 'ct' : '') + '">' + (c.html ? v : c.nl ? nl(v) : esc(v == null ? '' : v)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   }
   function totals(list) { return '<div class="tot">' + list.filter(Boolean).map(function (x) { return '<div class="' + (x[2] ? 'g' : '') + '"><span>' + esc(x[0]) + '</span><b>' + amt(x[1]) + '</b></div>'; }).join('') + '</div>'; }
   function inWords(v) { return n(v) ? '<div class="wd"><b>Amount in words:</b> Rupees ' + esc(words(v)) + '</div>' : ''; }
@@ -79,7 +79,7 @@
     var who = {}; String(r && r.log || '').split('\n').forEach(function (l) { var p = l.split(' | '); if (p[1]) who[p[1].toLowerCase()] = { n: p[2], at: p[0] }; });
     return '<div class="sg">' + list.map(function (s) { var hit = s[1] && (who[s[1]] || null); return '<div><em>' + (s[2] ? esc(s[2]) : hit ? 'Digitally ' + esc(s[1]) + ' · ' + esc(hit.at) : '') + '</em><i></i><b>' + esc(s[0]) + '</b>' + (hit && hit.n ? '<br>' + esc(hit.n) : '') + '</div>'; }).join('') + '</div>';
   }
-  function photos(f) { f = (f || []).filter(function (u) { return /drive\.google\.com|^https?:/.test(u); }).slice(0, 6); if (!f.length) return ''; return box('Photos', '<div class="ph">' + f.map(function (u) { var id = (String(u).match(/\/d\/([^/]+)/) || [])[1]; return id ? '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400">' : ''; }).join('') + '</div>'); }
+  function photos(f) { f = (f || []).filter(function (u) { return /drive\.google\.com|^https?:|^data:image\//.test(u); }).slice(0, 6); if (!f.length) return ''; return box('Photos', '<div class="ph">' + f.map(function (u) { var id = (String(u).match(/\/d\/([^/]+)/) || [])[1]; if (/^data:image\//.test(u)) return '<img src="' + esc(u) + '">'; return id ? '<img src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w400">' : ''; }).join('') + '</div>'); }
   function vend(name) { var o = P().findOpt('vendors', name) || {}; return o; }
   function go(title, body, land) { P().printHtml(body, { title: title, landscape: !!land }); return true; }
 
@@ -91,6 +91,15 @@
         txt('Purpose / justification', r.purpose) +
         items([{ l: 'Item', k: 'item' }, { l: 'Description / specification', k: 'desc' }, { l: 'Qty', k: 'qty', r: 1, w: '18mm' }, { l: 'Unit', k: 'uom', c: 1, w: '16mm' }], r.lines) +
         trail(r) + signs([['Requested by', '', r.requestedBy], ['Department Head', 'approved'], ['Store / Procurement', '']], r));
+    },
+    vq: function (e, r) {
+      var R = P().r2, sub = 0, gst = 0, v = vend(r.vendor), L = (r.lines || []).map(function (l) { var o = {}; Object.keys(l).forEach(function (k) { o[k] = l[k]; }); o.amt = R(n(l.qty) * n(l.rate) * (1 - n(l.disc) / 100)); sub += o.amt; gst += R(o.amt * n(l.gst) / 100); return o; });
+      var used = function (k) { return L.some(function (l) { return String(l[k] || '').trim(); }); }, tot = R(R(sub) + R(gst) + n(r.freight));
+      var cols = [used('sec') && { l: 'Section', k: 'sec' }, { l: 'Item', f: function (l) { return l.item + (l.desc ? '\n' + l.desc : ''); }, nl: 1 }, used('hsn') && { l: 'HSN', k: 'hsn', c: 1, w: '17mm' }, { l: 'Qty', k: 'qty', r: 1, w: '16mm' }, { l: 'Unit', k: 'uom', c: 1, w: '14mm' }, { l: 'Rate', f: function (l) { return amt(l.rate); }, r: 1, w: '25mm' }, L.some(function (l) { return n(l.disc) > 0; }) && { l: 'Disc %', k: 'disc', r: 1, w: '15mm' }, { l: 'GST %', k: 'gst', r: 1, w: '15mm' }, { l: 'Amount', f: function (l) { return amt(l.amt); }, r: 1, w: '29mm' }].filter(Boolean);
+      return go(r.id, head('Vendor Quotation', esc(r.subject || ''), r, [['Quotation No', r.quoteNo || '-']]) +
+        grid([['Vendor', r.vendor], ['GSTIN', v.gstin], ['Offer / revision ref', r.offerRef], ['Valid till', dd(r.validTill)], ['Department', r.department], ['Project / Site', r.project], ['Payment terms', r.paymentTerms], ['Delivery / lead time', r.deliveryTerms]], 3) +
+        items(cols, L) + totals([['Subtotal', sub], ['GST', gst], n(r.freight) && ['Freight / other charges', r.freight], ['Grand total', tot, 1]]) + inWords(tot) + txt('Remarks', r.remarks) + trail(r) +
+        signs([['Entered by', '', r.createdBy], ['Checked by', ''], ['Approved by', '']], r));
     },
     grn: function (e, r) {
       var lines = r.lines || [], acc = lines.reduce(function (t, l) { return t + n(l.accepted); }, 0), rej = lines.reduce(function (t, l) { return t + n(l.rejected); }, 0);

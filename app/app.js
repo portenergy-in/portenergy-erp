@@ -44,6 +44,7 @@ var IC = {
   tool: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5-5z"/><path d="M3 21l6-6"/>', camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
   ledger: '<path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h8M8 17h5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
   chev: '<path d="M6 9l6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M12 4v12M6 11l6 6 6-6M4 20h16"/>', print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>', lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   stamp: '<path d="M9 3h6l-1 7h4l1 5H5l1-5h4z"/><path d="M4 21h16"/>', target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>', calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -544,6 +545,7 @@ function go(r) {
     if (r.v === 'mailcfg') return mailCfgPage(v);
     if (window.PE_VIEWS && PE_VIEWS[r.v]) return PE_VIEWS[r.v](v, r);
     if (r.v === 'list' && !ent(r.k) && window.PE_LOCKED) return PE_LOCKED(v, r.k);
+    if (r.v === 'list' && r.k === 'officefiles' && window.PE_FILES) return PE_FILES.page(v);
     if (r.v === 'list') return list(v, r.k, r.s);
   };
   if (document.startViewTransition && window.innerWidth > 900 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) { var vt = document.startViewTransition(run); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(function (p) { if (p && p.catch) p.catch(function () { }); }); } else run();
@@ -1338,14 +1340,15 @@ function vqPanel() {
   var mi = p.querySelector('[data-fxm]'); if (mi) mi.oninput = function () { F.fx[1].margin = Math.max(0, parseFloat(mi.value) || 0); upd(); };
 }
 /* saved comparison: recompute L1 / saving when a foreign vendor is involved (GST excluded for them) */
-function cmpFix(r) {
+function cmpFix(r, all) {
   if (!r || !r.lines) return r;
   var vs = [1, 2, 3, 4].filter(function (n) { return r['vendor' + n]; });
-  if (!vs.some(function (n) { return fxParse(r, n); })) return r;
+  if (!all && !vs.some(function (n) { return fxParse(r, n); })) return r;
   var lines = r.lines, qSum = lines.reduce(function (t, l) { return t + num(l.qty); }, 0);
   var hasN = vs.some(function (n) { return lines.some(function (l) { return num(l['n' + n]) > 0; }) || num(r['ntp' + n]) > 0; });
   var arr = vs.map(function (n) { return { n: n, c: cmpCalc(r, n, hasN ? 'n' : 'r', lines, qSum) }; }).filter(function (x) { return !x.c.inc && x.c.net > 0; }).sort(function (a, b) { return a.c.net - b.c.net; });
   var o = {}; Object.keys(r).forEach(function (k) { o[k] = r[k]; });
+  if (all) { o.l1Col = o.l1Vendor = ''; o.l1Total = o.saving = 0; vs.forEach(function (n) { o['tot' + n] = 0; }); arr.forEach(function (x) { o['tot' + x.n] = r2(x.c.net); }); }
   if (arr.length) { o.l1Col = String(arr[0].n); o.l1Vendor = r['vendor' + arr[0].n]; o.l1Total = r2(arr[0].c.net); o.saving = arr[1] ? r2(arr[1].c.net - arr[0].c.net) : 0; }
   return o;
 }
@@ -2082,6 +2085,27 @@ function prepFile(file, f) {
     rd.readAsDataURL(file);
   });
 }
+/* A copy of the open form with the totals worked out the same way as on save. Used by Preview / Print. Nothing is saved and the form is not touched. */
+function formDraft() {
+  var e = F.e, k = F.key, o = S.openRec, old = !F.isNew && o && o.key === k && o.id === F.id && o.r ? o.r : {}, r = {};
+  if (k === 'po' && window.PE_TERMS) window.PE_TERMS.sync(F, true);
+  Object.keys(old).forEach(function (x) { r[x] = old[x]; }); Object.keys(F.rec).forEach(function (x) { r[x] = F.rec[x]; });
+  if (F.lines) r.lines = JSON.parse(JSON.stringify(F.lines));
+  var err = k === 'quotes' ? fxApply(r) : k === 'vq' ? vqApply(r) : ''; if (err) return { err: err };
+  e.fields.forEach(function (f) { if (f.t === 'files') r[f.k] = (r[f.k] || []).map(function (u) { return u && u.data ? u.data : u; }); });
+  r.id = F.id || 'DRAFT'; if (F.isNew) { r.status = 'Draft'; r.createdBy = S.sess.user.name; r.createdAt = ''; r.log = ''; r.route = []; }
+  if (r.lines) r.lines = r.lines.filter(function (l) { return l.item == null || String(l.item).trim() || num(l.qty) > 0 || num(l.rate) > 0; });
+  var L = r.lines || [];
+  if (k === 'po' || k === 'vq') {
+    var sub = 0, gst = 0; L.forEach(function (l) { l.amount = r2(num(l.qty) * num(l.rate) * (1 - num(l.disc) / 100)); l.gstAmt = r2(l.amount * num(l.gst) / 100); sub += l.amount; gst += l.gstAmt; });
+    r.subtotal = r2(sub); r.gstAmount = r2(gst); r.total = r2(sub + gst + num(r.freight) + num(r.otherCharges));
+  } else if (k === 'quotes') r = cmpFix(r, true);
+  else if (k === 'grn') L.forEach(function (l) { l.rejected = r2(num(l.received) - num(l.accepted)); });
+  else if (k === 'bills') { r.total = r2(num(r.taxable) + num(r.cgst) + num(r.sgst) + num(r.igst)); r.tds = num(r.tdsPct) > 0 ? r2(num(r.taxable) * num(r.tdsPct) / 100) : num(r.tds); r.net = r2(r.total - r.tds); r.balance = r2(r.net - num(r.paid)); }
+  else if (k === 'clientbills') { r.total = r2(num(r.taxable) + num(r.gst)); r.balance = r2(r.total - num(r.received)); }
+  else if (k === 'vehicles' && num(r.endKm) && num(r.startKm)) r.distance = r2(num(r.endKm) - num(r.startKm));
+  return { e: e, r: r, x: F.isNew ? {} : (o && o.x) || {} };
+}
 function saveForm(btn, then) {
   if (!F) return;
   if (F.key === 'po' && window.PE_TERMS) window.PE_TERMS.sync(F, true);
@@ -2793,7 +2817,7 @@ if (HB.on) google.script.history.setChangeHandler(function (e) {
 });
 window.PE = { S: S, $: $, esc: esc, icon: icon, call: call, toast: toast, busy: busy, fail: fail, store: store, go: function (r) { go(r); }, setTitle: setTitle, skeleton: skeleton,
   modal: function (h) { modal(h); }, closeModal: closeModal, closeSide: closeSide, ent: ent, inr: inr, inrShort: inrShort, num: num, r2: r2, fdate: fdate, ddot: ddot, today: today, initials: initials,
-  FORM: function () { return F; }, setField: setField, redraw: function (f) { if (f !== F) return; renderLines(); calcPreview(); F.e.fields.forEach(function (x) { if (x.t === 'files') renderFiles(x); }); },
+  FORM: function () { return F; }, formDraft: formDraft, setField: setField, redraw: function (f) { if (f !== F) return; renderLines(); calcPreview(); F.e.fields.forEach(function (x) { if (x.t === 'files') renderFiles(x); }); },
   markNav: markNav, openForm: openForm, openDetail: openDetail, printHtml: printHtml, words: words, nl: nl, openAI: function () { openAI(); }, closeAI: closeAI, keysModal: keysModal, SHORTCUTS: SHORTCUTS,
   CMDS: CMDS, badge: badge, debounce: debounce, refreshBoot: refreshBoot, fval: fval, colDef: colDef, greet: greet, aiSendText: function (q) { return aiSend(q); }, AI: AI, buildNav: buildNav, findOpt: findOpt, userDes: userDes,
   printPO: printPO, printQuotes: printQuotes, printIOA: printIOA, printCircular: printCircular, printDecision: printDecision, printGeneric: printGeneric, printRecord: printRecord, sheet: sheet, letterhead: letterhead };

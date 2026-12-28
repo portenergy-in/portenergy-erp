@@ -33,7 +33,7 @@
     ['bills', 'Vendor Bills', 'Accounts', 'bill'], ['payments', 'Vendor Payments', 'Accounts', 'rupee'], ['expenses', 'Expense Claims', 'Accounts', 'receipt'],
     ['pettycash', 'Petty Cash', 'Accounts', 'cash'], ['clientbills', 'Client Invoices', 'Accounts', 'invoice'], ['vouchers', 'Cash / Advance Vouchers', 'Accounts', 'cash'],
     ['matitems', 'Material Register', 'Materials', 'box'], ['matmoves', 'Material Movements', 'Materials', 'swap'], ['dc', 'Delivery Challans', 'Materials', 'truck'],
-    ['machinery', 'Machinery & Equipment', 'Office Admin', 'bolt'], ['assets', 'Assets', 'Office Admin', 'laptop'], ['stock', 'Office Stock', 'Office Admin', 'stack'],
+    ['officefiles', 'Office Files', 'Office Admin', 'folder'], ['machinery', 'Machinery & Equipment', 'Office Admin', 'bolt'], ['assets', 'Assets', 'Office Admin', 'laptop'], ['stock', 'Office Stock', 'Office Admin', 'stack'],
     ['stockmoves', 'Stock In / Out', 'Office Admin', 'swap'], ['visitors', 'Visitor Log', 'Office Admin', 'visitor'], ['vehicles', 'Vehicle Log', 'Office Admin', 'car'],
     ['maintenance', 'Maintenance Requests', 'Office Admin', 'tool'], ['photos', 'Site Photos', 'Office Admin', 'camera'],
     ['users', 'Users & Access', 'Administration', 'users'], ['departments', 'Departments', 'Administration', 'org'], ['projects', 'Projects / Sites', 'Administration', 'site']

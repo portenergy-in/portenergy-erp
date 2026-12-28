@@ -4,6 +4,17 @@
 (function () {
   'use strict';
   var RELEASES = [
+    { id: '2026-12-28h', date: '28 Dec 2026', title: 'Find any office file in seconds', items: [
+      { i: '🗄️', t: 'Office Files', d: 'Open Office Admin, then Office Files. Each cupboard is drawn with its rows and files, as you see it in the office.' },
+      { i: '🔎', t: 'Search and see the place', d: 'Type a file name, year, month or company. The app shows the cupboard, row and position. Small spelling mistakes are fine.' },
+      { i: '📥', t: 'Import from Excel', d: 'The office team can add the master list from Excel, move a file to another place and print the list for the cupboard door.' }
+    ] },
+    { id: '2026-12-28g', date: '28 Dec 2026', title: 'See the print before you save', items: [
+      { i: '🖨️', t: 'Preview / Print in every form', d: 'Fill the form and tap Preview / Print. You see the real pages with letterhead and totals. Nothing is saved.' },
+      { i: '📝', t: 'Draft mark until it is saved', d: 'A print from an unsaved form says DRAFT, so nobody takes it as a final order or bill.' },
+      { i: '📄', t: 'Every print opens in the preview first', d: 'Check the pages, zoom, then print or save as PDF. Table rows and signatures are not cut between pages.' },
+      { i: '📋', t: 'Vendor quotation has its own print', d: 'Items, GST, freight, grand total and amount in words on the company letterhead.' }
+    ] },
     { id: '2026-12-28f', date: '28 Dec 2026', title: 'Vendor Quotation fills by itself', items: [
       { i: '📄', t: 'Upload and it fills', d: 'Open a new Vendor Quotation and upload the PDF or photos of the pages. Vendor, number, dates, items, rates, GST, freight and terms are filled and the file is attached.' },
       { i: '🧮', t: 'Read twice, then checked', d: 'Each quantity x rate is checked with the printed amount, and the total with the printed grand total.' },
